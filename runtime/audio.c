@@ -11,6 +11,7 @@
 #include "prof.h"
 
 #define OUT_RATE 44100
+void rt_log(const char *fmt, ...);
 
 static AVoice *s_voices;
 static drmp3 s_mp3;
@@ -175,20 +176,15 @@ void audio_update(void)
     }
 }
 
+void *host_read_all(const char *path, unsigned int *len);
+
+/* one big read straight from the file (runtime/host.c; no small stdio steps) */
 static unsigned char *load_file(const char *path, size_t *len)
 {
-    FILE *f = fopen(path, "rb");
-    unsigned char *buf;
-    long n;
-    if (!f) return NULL;
-    setvbuf(f, NULL, _IONBF, 0);       /* one big read straight from the file, no 1 KB steps */
-    fseek(f, 0, SEEK_END);
-    n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    buf = n > 0 ? (unsigned char *)malloc((size_t)n) : NULL;
-    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) { free(buf); buf = NULL; }
-    fclose(f);
-    *len = (size_t)n;
+    unsigned int n = 0, t0 = plat_time_ms();
+    unsigned char *buf = (unsigned char *)host_read_all(path, &n);
+    *len = n;
+    rt_log("music: %s loaded (%u KB) in %u ms\n", path, n / 1024, plat_time_ms() - t0);
     return buf;
 }
 

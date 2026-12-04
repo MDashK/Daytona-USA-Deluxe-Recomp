@@ -4,12 +4,13 @@
   _out/github/   the source tree for the GitHub repository (an explicit list:
                  no game files, no build outputs, no logs, no old experiments)
   _out/release/DaytonaUSADX/   the files for a release
-      PSVita/dayusadx.vpk, Windows/DaytonaUSADX.exe, Converter/DayConv.exe,
-      README.txt
+      PSVita/dayusadx.vpk, Xbox360/default.xex, Windows/DaytonaUSADX.exe,
+      Converter/DayConv.exe, README.txt
   _out/DaytonaUSADX_release.zip
 
-Build first: python host/build.py, vita/build.sh + package.sh (WSL), and
-dotnet publish in tools/converter/DayConv (see docs/TECHNICAL.md).
+Build first: python host/build.py, vita/build.sh + package.sh (WSL),
+python xbox360/build.py xex, and dotnet publish in tools/converter/DayConv
+(see docs/TECHNICAL.md).
 """
 import fnmatch, os, shutil, sys, zipfile
 
@@ -38,6 +39,10 @@ SOURCE = [
     ('tools/oracle', ['*.py', '*.c', 'probes_*.txt'], False),
     ('tools/converter', ['README.md', '*.py'], False),
     ('tools/converter/DayConv', ['*.cs', '*.csproj', 'app.ico'], False),
+    ('xbox360', ['README.md', 'build.py', 'daytona.vcxproj', '*.cpp'], False),
+    ('xbox360/include', ['*.h'], False),
+    ('xbox360/tools', ['*.py'], False),
+    ('xbox360/shaders', ['*.hlsl', '*.h', '*.cmd'], False),
 ]
 NEVER = ['*.exe', '*.dll', '*.obj', '*.pdb', '*.bin', '*.vpk', '*.log', '*_log.txt', 'registry.dat', '*.pyc']
 
@@ -49,6 +54,8 @@ data/
 # Build outputs
 build_host/
 vita/build/
+xbox360/build/
+xbox360/deploy/
 vita/vpk/
 *.vpk
 *.obj
@@ -68,8 +75,8 @@ daytona_log.txt
 __pycache__/
 """
 
-RELEASE_README = """Daytona USA Deluxe for PS Vita and Windows
-==========================================
+RELEASE_README = """Daytona USA Deluxe for PS Vita, Xbox 360 and Windows
+====================================================
 
 You need your own original Daytona USA Deluxe CD (any region).
 No game files are included.
@@ -83,18 +90,30 @@ No game files are included.
    - The output folder then holds data\\dayusadx\\ (game files + music).
      An .iso has no CD music: use BIN/CUE or the disc for music.
 
-2. PS VITA
+2. PS VITA / PS TV
    - Install PSVita\\dayusadx.vpk with VitaShell.
    - Copy the "data" folder from the output folder to ux0:
      (the game must be in ux0:data/dayusadx/).
    - Needs libshacccg.suprx (install it with ShaRKBR33D if missing).
 
-3. WINDOWS
-   - Copy Windows\\DaytonaUSADX.exe into the output folder, next to "data",
-     and run it. Alt+Enter = fullscreen.
+3. XBOX 360 (RGH / JTAG)
+   - Make a folder on the console, e.g. Hdd1:\\Games\\DaytonaUSADX\\
+   - Copy Xbox360\\default.xex into it, and the CONTENTS of the output
+     folder's data\\dayusadx\\ next to it ("DAYTONA USA Deluxe.exe",
+     Resource, CDDA_BGM, ...).
+   - Start default.xex from Aurora / FSD / XeXMenu.
 
-Options menu: press Select (Vita) / Backspace (PC) on the main menu.
-Saves and log: data/dayusadx/registry.dat and daytona_log.txt.
+4. WINDOWS
+   - Copy Windows\\DaytonaUSADX.exe into the output folder, next to "data",
+     and run it. Alt+Enter = fullscreen. --console shows the log window.
+
+1P VS 2P: player 2 uses the second controller (PS TV controller 2,
+Xbox 360 controller 2, second XInput controller on Windows).
+PS TV with DualShock 3/4: R2 accelerate, L2 brake, L1/R1 shift.
+
+Options menu: press Select (Vita) / BACK (Xbox 360) / Backspace (PC) on
+the main menu. Saves and log: registry.dat and daytona_log.txt in the
+game folder.
 
 Port by MDashK - AI assisted by Claude.
 Daytona USA Deluxe (c) SEGA. Not affiliated with or endorsed by SEGA.
@@ -129,6 +148,7 @@ def make_release():
     if os.path.exists(os.path.dirname(rel)): shutil.rmtree(os.path.dirname(rel))
     items = [
         ('vita/dayusadx.vpk', 'PSVita/dayusadx.vpk'),
+        ('xbox360/deploy/default.xex', 'Xbox360/default.xex'),
         ('build_host/daytona.exe', 'Windows/DaytonaUSADX.exe'),
         ('tools/converter/publish/DayConv.exe', 'Converter/DayConv.exe'),
     ]

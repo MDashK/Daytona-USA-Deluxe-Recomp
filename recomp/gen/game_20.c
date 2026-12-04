@@ -6,27 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00455e3a */
-#define DAT_004e94ac (*(undefined4 (*))VA(0x004e94ac))
-#define DAT_004e94b0 (*(undefined4 (*))VA(0x004e94b0))
-#define DAT_004e94b4 (*(uint (*))VA(0x004e94b4))
-#define DAT_004e94b8 (*(undefined4 (*))VA(0x004e94b8))
-#define DAT_004e949c (*(undefined4 (*))VA(0x004e949c))
-undefined4 FUN_00455e3a(undefined4 param_1,undefined4 param_2,uint param_3,undefined4 param_4)
-{
-  RECOMP_ENTER(0x00455e3a);  DAT_004e94ac = param_1;
-  DAT_004e94b0 = param_2;
-  DAT_004e94b4 = param_3 & 0xffff;
-  DAT_004e94b8 = param_4;
-  FUN_00485339();
-  return DAT_004e949c;
-}
-#undef DAT_004e94ac
-#undef DAT_004e94b0
-#undef DAT_004e94b4
-#undef DAT_004e94b8
-#undef DAT_004e949c
-
 /* 00455e79 */
 #define DAT_004e94ac (*(int (*))VA(0x004e94ac))
 #define DAT_004e94b0 (*(int (*))VA(0x004e94b0))
@@ -1092,6 +1071,16 @@ void FUN_004568f7(undefined4 param_1)
 {
   RECOMP_ENTER(0x004568f7);  DAT_004e94ac = param_1;
   FUN_004996e4();
+  return;
+}
+#undef DAT_004e94ac
+
+/* 0045690f */
+#define DAT_004e94ac (*(undefined4 (*))VA(0x004e94ac))
+void FUN_0045690f(undefined4 param_1)
+{
+  RECOMP_ENTER(0x0045690f);  DAT_004e94ac = param_1;
+  FUN_00499780();
   return;
 }
 #undef DAT_004e94ac

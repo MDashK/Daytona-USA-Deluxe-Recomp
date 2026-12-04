@@ -6,30 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 0040de17 */
-#define local_10 (*(int (*))(_frame + 64))
-#define local_c (*(int (*))(_frame + 68))
-#define local_8 (*(recomp_s16u *(*))(_frame + 72))
-void FUN_0040de17(recomp_s32u *param_1)
-{
-  unsigned char _frame[80] RECOMP_ALIGN8;
-  RECOMP_ENTER(0x0040de17);  
-  local_8 = *(recomp_s16u **)((int)param_1 + 0x16);
-  *(recomp_s16u *)((int)param_1 + 0xe) = local_8[5] + *(recomp_s16u *)((int)param_1 + 0xe);
-  FUN_004563cb((int)*(recomp_s16u *)((int)param_1 + 0xe),&local_10,&local_c);
-  *param_1 = local_8[3] * local_c + *local_8 * 0x10000;
-  param_1[2] = local_8[3] * local_10 + local_8[2] * 0x10000;
-  param_1[1] = (int)local_8[1] << 0x10;
-  *(recomp_s16u *)((int)param_1 + 0x12) = *(recomp_s16u *)((int)param_1 + 0x12) + 0x30;
-  if (0x2ff < *(recomp_s16u *)((int)param_1 + 0x12)) {
-    *(recomp_u16u *)((int)param_1 + 0x12) = 0;
-  }
-  return;
-}
-#undef local_10
-#undef local_c
-#undef local_8
-
 /* 0040ded1 */
 #define DAT_0086291e (*(char (*))VA(0x0086291e))
 #define DAT_004ec5e4 (*(char (*))VA(0x004ec5e4))
@@ -2725,3 +2701,14 @@ void FUN_00412120(void)
 #undef DAT_004bf0fc
 #undef s_cdda_init___004b9b78
 #undef local_104
+
+/* 00412177 */
+#define s_cd_play___004b9b88 (*(char (*)[1])VA(0x004b9b88))
+void FUN_00412177(byte param_1)
+{
+  RECOMP_ENTER(0x00412177);  w32_OutputDebugStringA(s_cd_play___004b9b88);
+  FUN_00425862();
+  FUN_00425be2((uint)param_1,(uint)param_1,0xf);
+  return;
+}
+#undef s_cd_play___004b9b88

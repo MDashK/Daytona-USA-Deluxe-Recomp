@@ -9,6 +9,8 @@
 #include <string.h>
 #if defined(__vita__)
 #include <vitaGL.h>
+#elif defined(__XBOX360__)
+#include "port_gl.h"              /* xbox360/gl_d3d9.cpp: the GL subset on D3D9 */
 #else
 #include <windows.h>
 #include <GL/gl.h>
@@ -209,6 +211,31 @@ static void view_3d(void)
     }
 }
 
+static void scissor_game(int x0, int y0, int x1, int y1);
+
+/* The D3D viewport: D3D clips the game's primitives to it.  The 1P vs 2P
+ * split screen sets one per player (640x240 top, bottom) and the scenery
+ * projects past it, so without the clip one player's polygons are drawn
+ * over the other's half.  Applied to the game's 3D draws only (view_clip3d),
+ * not to the frame blits. */
+static int s_clip[4] = { 0, 0, 640, 480 };
+static int clip_full(void)
+{
+    return s_clip[0] <= 0 && s_clip[1] <= 0 && s_clip[2] >= s_vw && s_clip[3] >= s_vh;
+}
+void rnd_flush(void);
+void rnd_set_clip3d(int x0, int y0, int x1, int y1)
+{
+    if (x0 == s_clip[0] && y0 == s_clip[1] && x1 == s_clip[2] && y1 == s_clip[3]) return;
+    rnd_flush();                                  /* the batch so far: the old viewport */
+    s_clip[0] = x0; s_clip[1] = y0; s_clip[2] = x1; s_clip[3] = y1;
+}
+static void view_clip3d(void)
+{
+    view_3d();
+    if (!clip_full()) scissor_game(s_clip[0], s_clip[1], s_clip[2], s_clip[3]);
+}
+
 static void view_2d(void)
 {
     gl_viewport(s_vx, s_vy, s_vpw, s_vph);
@@ -357,6 +384,13 @@ static void put_verts(int base, const RVertex *v, int n, const RState *st, const
     static const float ident[4] = { 1, 0, 1, 0 };
     if (!uvk) uvk = ident;
     float sx = 2.0f / s_vw, sy = 2.0f / s_vh;
+    /* per draw, not per vertex (the Vita: ~2000 draws a frame, more in the
+     * split screen): the widescreen x scale (clip_x3d without its division)
+     * and the fog colour; x/255 for x <= 255*255 as a shift (no hardware
+     * divide on the Vita's CPU: each / was a library call) */
+    float wk = s_wide ? 2.0f / (s_vw + 2 * s_ext) : 0.0f, we = s_ext;
+    unsigned int fr = (st->fogcolor >> 16) & 255, fg = (st->fogcolor >> 8) & 255, fb = st->fogcolor & 255;
+#define DIV255(x) (((x) + 1 + ((x) >> 8)) >> 8)
     int i;
     for (i = 0; i < n; i++) {
         float w = v[i].rhw > 1e-8f ? 1.0f / v[i].rhw : 1.0f;
@@ -365,7 +399,7 @@ static void put_verts(int base, const RVertex *v, int n, const RState *st, const
         float *p = s_pos + (base + i) * 4;
         unsigned char *col = s_col + (base + i) * 4;
         if (z < 0) z = 0; else if (z > 1) z = 1;
-        p[0] = (s_wide ? clip_x3d(v[i].x) : v[i].x * sx - 1.0f) * w;
+        p[0] = (s_wide ? (v[i].x + we) * wk - 1.0f : v[i].x * sx - 1.0f) * w;
         p[1] = (1.0f - v[i].y * sy) * w;
         p[2] = (z * 2.0f - 1.0f) * w;
         p[3] = w;
@@ -375,10 +409,9 @@ static void put_verts(int base, const RVertex *v, int n, const RState *st, const
             /* vertex fog: specular alpha 255 = no fog, 0 = full fog (textured
              * polygons too: darkened toward the fog colour, no fog pass) */
             unsigned int f = v[i].specular >> 24, nf = 255 - f;
-            unsigned int fr = (st->fogcolor >> 16) & 255, fg = (st->fogcolor >> 8) & 255, fb = st->fogcolor & 255;
-            col[0] = (unsigned char)((((c >> 16) & 255) * f + fr * nf) / 255);
-            col[1] = (unsigned char)((((c >> 8) & 255) * f + fg * nf) / 255);
-            col[2] = (unsigned char)(((c & 255) * f + fb * nf) / 255);
+            col[0] = (unsigned char)DIV255(((c >> 16) & 255) * f + fr * nf);
+            col[1] = (unsigned char)DIV255(((c >> 8) & 255) * f + fg * nf);
+            col[2] = (unsigned char)DIV255((c & 255) * f + fb * nf);
         } else {
             col[0] = (unsigned char)(c >> 16);
             col[1] = (unsigned char)(c >> 8);
@@ -433,7 +466,7 @@ void rnd_flush(void)
     if (s_fs_on < 0) s_fs_on = getenv("DAYTONA_FLUSHSTATS") != NULL;
     if (s_fs_on) { s_fs_calls++; s_fs_tris += s_bni / 3; }
     apply_state(&s_bst);
-    view_3d();
+    view_clip3d();
     gl_arrays(s_bst.tex != 0);
     glDrawElements(GL_TRIANGLES, s_bni, GL_UNSIGNED_SHORT, s_bidx);
     gl_arrays_off();
@@ -597,7 +630,7 @@ void rnd_draw(int prim, const RVertex *v, int n, const unsigned short *idx, int 
         rnd_flush();
         put_verts(0, v, n, st, NULL);
         apply_state(st);
-        view_3d();
+        view_clip3d();
         gl_arrays(st->tex != 0);
         if (idx) glDrawElements(mode, nidx, GL_UNSIGNED_SHORT, idx);
         else glDrawArrays(mode, 0, n);

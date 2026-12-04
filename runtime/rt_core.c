@@ -21,9 +21,13 @@ static void log_open(void)
 volatile uint g_recomp_last;
 volatile unsigned int g_dbg_presents, g_dbg_polls;
 
+void host_log_lock(void);
+void host_log_unlock(void);
+
 void rt_log(const char *fmt, ...)
 {
     va_list ap;
+    host_log_lock();
     log_open();
     va_start(ap, fmt);
     if (s_log) { vfprintf(s_log, fmt, ap); fflush(s_log); }
@@ -33,6 +37,7 @@ void rt_log(const char *fmt, ...)
     vfprintf(stderr, fmt, ap);
     va_end(ap);
 #endif
+    host_log_unlock();
 }
 
 void rt_fatal(const char *fmt, ...)

@@ -136,14 +136,65 @@ void plat_sleep_ms(unsigned int ms) { sceKernelDelayThread(ms * 1000); }
 void plat_screen_size(int *w, int *h) { *w = 960; *h = 544; }
 void plat_swap(void) { vglSwapBuffers(GL_FALSE); }
 
+/* controllers: the handheld reads port 0; on a PS TV the paired
+ * controllers are ports 1..4 (port 0 may merge them all), so there player
+ * 1 is port 1 and player 2 port 2 (1P vs 2P) */
+static void pad_from(const SceCtrlData *cp, PlatPad *pad, int ext2);
+static int port_paired(int port)
+{
+    static SceCtrlPortInfo pi;
+    static unsigned int at;
+    unsigned int now = plat_time_ms();
+    if (!at || now - at > 500) {                  /* re-read twice a second (hot plug) */
+        at = now ? now : 1;
+        memset(&pi, 0, sizeof pi);
+        sceCtrlGetControllerPortInfo(&pi);
+    }
+    return pi.port[port] != SCE_CTRL_TYPE_UNPAIRED;
+}
+
+int plat_poll2(PlatPad *pad)
+{
+    SceCtrlData c;
+    memset(&c, 0, sizeof c);
+    if (!port_paired(2) || sceCtrlPeekBufferPositiveExt2(2, &c, 1) < 0) { memset(pad, 0, sizeof *pad); return 0; }
+    pad_from(&c, pad, 1);
+    return 1;
+}
+
 int plat_poll(PlatPad *pad)
 {
     extern volatile unsigned int g_dbg_polls;
-    g_dbg_polls++;
     SceCtrlData c;
-    unsigned int b = 0;
+    g_dbg_polls++;
     memset(&c, 0, sizeof c);
-    sceCtrlPeekBufferPositive(0, &c, 1);
+    if (port_paired(1)) {                                           /* PS TV: controller 1 */
+        sceCtrlPeekBufferPositiveExt2(1, &c, 1);
+        pad_from(&c, pad, 1);
+    } else {
+        sceCtrlPeekBufferPositive(0, &c, 1);
+        pad_from(&c, pad, 0);
+    }
+    return 1;
+}
+
+/* ext2: read with the *Ext2 calls (PS TV controllers, DualShock 3/4): L1/R1
+ * come as SCE_CTRL_L1/R1 and L2/R2 as LTRIGGER/RTRIGGER (+ analog lt/rt).
+ * There L1/R1 shift gears and the triggers are pedals (R2 accelerate, L2
+ * brake), besides cross/square.  The handheld's L/R (LTRIGGER/RTRIGGER on
+ * the plain calls) shift gears. */
+static void pad_from(const SceCtrlData *cp, PlatPad *pad, int ext2)
+{
+    SceCtrlData c = *cp;
+    unsigned int b = 0;
+    if (ext2) {
+        unsigned int t = c.buttons;
+        c.buttons &= ~(SCE_CTRL_LTRIGGER | SCE_CTRL_RTRIGGER | SCE_CTRL_L1 | SCE_CTRL_R1);
+        if (t & SCE_CTRL_L1) c.buttons |= SCE_CTRL_LTRIGGER;              /* gears */
+        if (t & SCE_CTRL_R1) c.buttons |= SCE_CTRL_RTRIGGER;
+        if ((t & SCE_CTRL_R2) || c.rt > 40) c.buttons |= SCE_CTRL_CROSS;   /* accelerate */
+        if ((t & SCE_CTRL_L2) || c.lt > 40) c.buttons |= SCE_CTRL_SQUARE;  /* brake */
+    }
     if (c.buttons & SCE_CTRL_UP) b |= PAD_UP;
     if (c.buttons & SCE_CTRL_DOWN) b |= PAD_DOWN;
     if (c.buttons & SCE_CTRL_LEFT) b |= PAD_LEFT;
@@ -169,7 +220,6 @@ int plat_poll(PlatPad *pad)
     /* pedals: cross/R2 accelerate, square/L2 brake (digital on the Vita) */
     pad->rtrig = (b & PAD_CROSS) ? 255 : 0;
     pad->ltrig = (b & PAD_SQUARE) ? 255 : 0;
-    return 1;
 }
 
 /* ---- audio ------------------------------------------------------------- */

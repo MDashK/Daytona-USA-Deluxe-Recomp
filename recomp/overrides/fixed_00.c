@@ -117,6 +117,36 @@ void FUN_0045ecea(int *param_1, undefined4 param_2, undefined4 param_3, int para
     for (; i < param_5; i++) *(int *)(recomp_uptr)(param_4 + i * 4) = 0;
 }
 
+/* 0040d04f: loads (param_1 == 0) or saves each player's joystick button map
+ * (0x89c8f8 + p*0x40, registry JoystickSettings Name<n>/Data<n>).  Port
+ * change: the load always takes the device's built-in default (FUN_004412bc
+ * by name: FUN_004411a2 for our "SEGA SATURN PAD"), never the saved map.
+ * The port's pad layout is fixed and has no remap dialog, and the saved
+ * maps can hold half a layout (seen: Data2 without the menu bits 9-14, so
+ * player 2 could not confirm on the 1P vs 2P car select). */
+void FUN_0040d04f(int param_1)
+{
+    char name[64], data[64], dev[260];
+    int p;
+    for (p = 0; p < 2; p++) {
+        undefined *cfg = (undefined *)VA(0x89c8f8 + p * 0x40);
+        recomp_s32u *d = (recomp_s32u *)(recomp_uptr)G(int, 0x864c24 + p * 4);
+        if (!d) {
+            if (param_1 == 0) memset(cfg, 0, 0x40);
+            continue;
+        }
+        FUN_0043c9b4(d, (LPSTR)dev);
+        if (param_1 == 0) {
+            FUN_004412bc((LPCSTR)dev, (undefined4)(recomp_uptr)cfg);
+        } else {
+            crt__sprintf(name, (char *)VA(0x4b9160), p + 1);
+            crt__sprintf(data, (char *)VA(0x4b9168), p + 1);
+            FUN_00418cc1((undefined4)(recomp_uptr)VA(0x4b9170), name, (BYTE *)dev, (undefined4)(recomp_uptr)VA(0x4ec4d0));
+            FUN_00418da4((undefined4)(recomp_uptr)VA(0x4b9184), data, (BYTE *)cfg, 0x40, (undefined4)(recomp_uptr)VA(0x4ec4d0));
+        }
+    }
+}
+
 /* 0040d4fc: first-run defaults of the settings block.  Port change: the
  * display flags start with high-polygon mode on (bit 3) besides background
  * (bit 0) and mph (bit 1); the PC default was 3. */

@@ -6,45 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00425862 */
-#define DAT_00866fb8 (*(undefined4 (*))VA(0x00866fb8))
-#define DAT_004bf0fc (*(int (*))VA(0x004bf0fc))
-#define DAT_00866fc4 (*(undefined4 (*))VA(0x00866fc4))
-#define DAT_00866fc8 (*(undefined4 (*))VA(0x00866fc8))
-#define DAT_004bf108 (*(int (*))VA(0x004bf108))
-#define local_c (*(int (*))(_frame + 64))
-#define local_8 (*(int (*))(_frame + 68))
-undefined4 FUN_00425862(void)
-{
-  unsigned char _frame[80] RECOMP_ALIGN8;
-  undefined4 uVar1;
-  RECOMP_ENTER(0x00425862);  
-  DAT_00866fb8 = 0;
-  if (DAT_004bf0fc == 0) {
-    uVar1 = 0;
-  }
-  else {
-    local_8 = FUN_00425502(&local_c);
-    if (local_c == 0x20e) {
-      w32_ciSendCommandA(DAT_00866fc4,0x808,2,0);
-      DAT_00866fc8 = 0;
-      DAT_004bf108 = DAT_004bf108 + 1;
-      uVar1 = 1;
-    }
-    else {
-      uVar1 = 0;
-    }
-  }
-  return uVar1;
-}
-#undef DAT_00866fb8
-#undef DAT_004bf0fc
-#undef DAT_00866fc4
-#undef DAT_00866fc8
-#undef DAT_004bf108
-#undef local_c
-#undef local_8
-
 /* 004258e3 */
 #define DAT_00866fc4 (*(undefined4 (*))VA(0x00866fc4))
 #define local_14 (*(undefined1 (*)[4])(_frame + 64))
@@ -2709,3 +2670,21 @@ undefined4 FUN_00429590(int param_1,int param_2)
   }
   return 1;
 }
+
+/* 004295e8 */
+#define DAT_004c0c80 (*(int (*))VA(0x004c0c80))
+#define DAT_004c0cd0 (*(int (*))VA(0x004c0cd0))
+undefined4 FUN_004295e8(int param_1)
+{
+  RECOMP_ENTER(0x004295e8);  if (DAT_004c0c80 == 1) {
+    if (*(recomp_s32u *)(param_1 + 8) == 0xff) {
+      FUN_0042966c();
+    }
+  }
+  else if (((DAT_004c0c80 == 3) && (*(recomp_s32u *)(param_1 + 8) == 0xff)) && (DAT_004c0cd0 != 0)) {
+    FUN_0042968f();
+  }
+  return 1;
+}
+#undef DAT_004c0c80
+#undef DAT_004c0cd0

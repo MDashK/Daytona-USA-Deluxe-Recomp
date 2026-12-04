@@ -6,15 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 004182a0 */
-uint FUN_004182a0(HMENU param_1,UINT param_2,UINT param_3)
-{
-  UINT UVar1;
-  RECOMP_ENTER(0x004182a0);  
-  UVar1 = w32_GetMenuState(param_1,param_2,param_3);
-  return (UVar1 & 1) == 0;
-}
-
 /* 004182d6 */
 uint FUN_004182d6(HMENU param_1,UINT param_2,UINT param_3)
 {
@@ -1708,6 +1699,24 @@ void FUN_0041a877(recomp_s32u *param_1,undefined4 param_2,undefined4 param_3)
   UINT UVar2;
   RECOMP_ENTER(0x0041a877);  
   iVar1 = (**(code **)(*param_1 + 0x24))(param_1,param_2,param_3);
+  if (iVar1 != 0) {
+    UVar2 = (*DAT_0089daf4)(iVar1);
+    FUN_00420ea8(DAT_00861c70,UVar2);
+  }
+  return;
+}
+#undef DAT_0089daf4
+#undef DAT_00861c70
+
+/* 0041a8c2 */
+#define DAT_0089daf4 (*(code *(*))VA(0x0089daf4))
+#define DAT_00861c70 (*(HINSTANCE (*))VA(0x00861c70))
+void FUN_0041a8c2(recomp_s32u *param_1,undefined4 param_2)
+{
+  int iVar1;
+  UINT UVar2;
+  RECOMP_ENTER(0x0041a8c2);  
+  iVar1 = (**(code **)(*param_1 + 0x50))(param_1,param_2);
   if (iVar1 != 0) {
     UVar2 = (*DAT_0089daf4)(iVar1);
     FUN_00420ea8(DAT_00861c70,UVar2);

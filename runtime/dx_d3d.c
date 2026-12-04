@@ -393,10 +393,19 @@ METHOD vt_material[] = { (METHOD)M_QueryInterface, (METHOD)X_AddRef, (METHOD)X_R
 
 /* ---- IDirect3DViewport2 ------------------------------------------------- */
 typedef struct D3DView { ComHdr h; uint vp[16]; uint bgmat; } D3DView;
+static D3DView *s_cur_vp;
+/* the current viewport clips the 3D (D3DVIEWPORT2: dwSize, dwX, dwY, dwWidth,
+ * dwHeight...): the 1P vs 2P split screen draws each player in its half */
+static void vp_clip(void)
+{
+    const D3DView *v = s_cur_vp;
+    if (!v || !v->vp[3] || !v->vp[4]) rnd_set_clip3d(0, 0, 640, 480);
+    else rnd_set_clip3d((int)v->vp[1], (int)v->vp[2], (int)(v->vp[1] + v->vp[3]), (int)(v->vp[2] + v->vp[4]));
+}
 static uint V_QueryInterface(ComHdr *o, void *iid, void **out) { CNT(); (void)iid; *out = o; o->refs++; return DD_OK; }
 static uint V_Initialize(void) { CNT(); return DD_OK; }
 static uint V_GetViewport(D3DView *v, uint *d) { CNT(); memcpy(d + 1, v->vp + 1, 40); return DD_OK; }
-static uint V_SetViewport(D3DView *v, uint *d) { CNT(); memcpy(v->vp, d, 44); return DD_OK; }
+static uint V_SetViewport(D3DView *v, uint *d) { CNT(); memcpy(v->vp, d, 44); if (v == s_cur_vp) vp_clip(); return DD_OK; }
 static uint V_TransformVertices(void) STUB_RET("Viewport::TransformVertices")
 static uint V_LightElements(void) STUB_RET("Viewport::LightElements")
 static uint V_SetBackground(D3DView *v, uint mat) { CNT(); v->bgmat = mat; return DD_OK; }
@@ -418,7 +427,7 @@ static uint V_AddLight(void) { CNT(); return DD_OK; }
 static uint V_DeleteLight(void) { CNT(); return DD_OK; }
 static uint V_NextLight(void) { CNT(); return DDERR_GENERIC; }
 static uint V_GetViewport2(D3DView *v, uint *d) { CNT(); memcpy(d + 1, v->vp + 1, 40); return DD_OK; }
-static uint V_SetViewport2(D3DView *v, uint *d) { CNT(); memcpy(v->vp, d, 44); return DD_OK; }
+static uint V_SetViewport2(D3DView *v, uint *d) { CNT(); memcpy(v->vp, d, 44); if (v == s_cur_vp) vp_clip(); return DD_OK; }
 METHOD vt_viewport[] = { (METHOD)V_QueryInterface, (METHOD)X_AddRef, (METHOD)X_Release, (METHOD)V_Initialize,
                          (METHOD)V_GetViewport, (METHOD)V_SetViewport, (METHOD)V_TransformVertices, (METHOD)V_LightElements,
                          (METHOD)V_SetBackground, (METHOD)V_GetBackground, (METHOD)V_SetBackgroundDepth, (METHOD)V_GetBackgroundDepth,
@@ -428,7 +437,6 @@ METHOD vt_viewport[] = { (METHOD)V_QueryInterface, (METHOD)X_AddRef, (METHOD)X_R
 /* ---- IDirect3DDevice2 ----------------------------------------------------- */
 typedef struct D3DDev { ComHdr h; void *d3d; D3DView *vp; } D3DDev;
 static void *s_d3d;
-static D3DView *s_cur_vp;
 
 static void fill_devdesc(uint *d)
 {
@@ -481,8 +489,8 @@ static uint DV_SwapTextureHandles(D3DDev *d, D3DTexIface *a, D3DTexIface *b)
     return DD_OK;
 }
 static uint DV_GetStats(void) STUB_RET("Device::GetStats")
-static uint DV_AddViewport(D3DDev *d, D3DView *v) { CNT(); d->vp = v; if (!s_cur_vp) s_cur_vp = v; return DD_OK; }
-static uint DV_DeleteViewport(D3DDev *d, D3DView *v) { CNT(); if (d->vp == v) d->vp = NULL; if (s_cur_vp == v) s_cur_vp = NULL; return DD_OK; }
+static uint DV_AddViewport(D3DDev *d, D3DView *v) { CNT(); d->vp = v; if (!s_cur_vp) { s_cur_vp = v; vp_clip(); } return DD_OK; }
+static uint DV_DeleteViewport(D3DDev *d, D3DView *v) { CNT(); if (d->vp == v) d->vp = NULL; if (s_cur_vp == v) { s_cur_vp = NULL; vp_clip(); } return DD_OK; }
 static uint DV_NextViewport(void) STUB_RET("Device::NextViewport")
 static uint DV_EnumTextureFormats(D3DDev *d, int (*cb)(), void *ctx)
 {
@@ -509,7 +517,7 @@ static uint DV_EnumTextureFormats(D3DDev *d, int (*cb)(), void *ctx)
 static uint DV_BeginScene(void) { CNT(); d3d_frame_begin_if_needed(); return DD_OK; }
 static uint DV_EndScene(void) { CNT(); return DD_OK; }
 static uint DV_GetDirect3D(D3DDev *d, void **out) { CNT(); *out = d->d3d; return DD_OK; }
-static uint DV_SetCurrentViewport(D3DDev *d, D3DView *v) { CNT(); (void)d; s_cur_vp = v; return DD_OK; }
+static uint DV_SetCurrentViewport(D3DDev *d, D3DView *v) { CNT(); (void)d; s_cur_vp = v; vp_clip(); return DD_OK; }
 static uint DV_GetCurrentViewport(D3DDev *d, void **out) { CNT(); (void)d; *out = s_cur_vp; return DD_OK; }
 static uint DV_SetRenderTarget(void) { CNT(); return DD_OK; }
 static uint DV_GetRenderTarget(D3DDev *d, void **out) { CNT(); (void)d; *out = dd_primary() ? dd_primary()->back : NULL; return DD_OK; }

@@ -186,6 +186,16 @@ static DWORD WINAPI watch_setter(LPVOID p)
     ResumeThread(s_mainthread);
     return 0;
 }
+/* DAYTONA_PROF=1: the sampling profiler and heartbeat lines (runtime/prof.c),
+ * as on the Vita and the 360 */
+static DWORD WINAPI prof_thread(LPVOID p)
+{
+    extern void heartbeat_tick(void);
+    (void)p;
+    for (;;) { heartbeat_tick(); Sleep(1); }
+    return 0;
+}
+
 static DWORD WINAPI sampler(LPVOID p)
 {
     int period = (int)(INT_PTR)p;
@@ -411,6 +421,7 @@ int plat_init(void)
         AddVectoredExceptionHandler(1, watch_veh);
         CreateThread(NULL, 0, watch_setter, NULL, 0, NULL);
     }
+    if (getenv("DAYTONA_PROF")) CreateThread(NULL, 0, prof_thread, NULL, 0, NULL);
     if (getenv("DAYTONA_SAMPLE")) {
         DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_mainthread, 0, FALSE, DUPLICATE_SAME_ACCESS);
         CreateThread(NULL, 0, sampler, (LPVOID)(INT_PTR)atoi(getenv("DAYTONA_SAMPLE")), 0, NULL);
@@ -525,6 +536,94 @@ static void debug_shot(void)
 
 void plat_swap(void) { debug_shot(); SwapBuffers(s_dc); }
 
+/* ---- game controllers: XInput (loaded at run time, no link dependency) ---- */
+typedef struct { WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } XiPad;
+typedef struct { DWORD packet; XiPad pad; } XiState;
+typedef DWORD (WINAPI *XiGetState)(DWORD user, XiState *st);
+static XiGetState xi_get(void)
+{
+    static int tried;
+    static XiGetState fn;
+    if (!tried) {
+        static const char *dlls[] = { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll" };
+        int i;
+        tried = 1;
+        for (i = 0; i < 3 && !fn; i++) {
+            HMODULE h = LoadLibraryA(dlls[i]);
+            if (h) fn = (XiGetState)GetProcAddress(h, "XInputGetState");
+        }
+    }
+    return fn;
+}
+/* an XInput controller onto a pad (adds to what is there); 0 if absent */
+static int xi_read(DWORD user, PlatPad *pad)
+{
+    XiGetState get = xi_get();
+    XiState st;
+    WORD w;
+    int lx, ly;
+    if (!get || get(user, &st) != 0) return 0;
+    w = st.pad.buttons;
+    if (w & 0x0001) pad->buttons |= PAD_UP;
+    if (w & 0x0002) pad->buttons |= PAD_DOWN;
+    if (w & 0x0004) pad->buttons |= PAD_LEFT;
+    if (w & 0x0008) pad->buttons |= PAD_RIGHT;
+    if (w & 0x0010) pad->buttons |= PAD_START;
+    if (w & 0x0020) pad->buttons |= PAD_SELECT;          /* Back */
+    if (w & 0x0100) pad->buttons |= PAD_L;
+    if (w & 0x0200) pad->buttons |= PAD_R;
+    if (w & 0x1000) pad->buttons |= PAD_CROSS;           /* A */
+    if (w & 0x2000) pad->buttons |= PAD_CIRCLE;          /* B */
+    if (w & 0x4000) pad->buttons |= PAD_SQUARE;          /* X */
+    if (w & 0x8000) pad->buttons |= PAD_TRIANGLE;        /* Y */
+    if (st.pad.rt > 40) pad->buttons |= PAD_CROSS;       /* the triggers as pedals */
+    if (st.pad.lt > 40) pad->buttons |= PAD_SQUARE;
+    lx = st.pad.lx >> 8; ly = -(st.pad.ly >> 8);
+    lx = lx > 24 ? (lx - 24) * 127 / 103 : lx < -24 ? (lx + 24) * 128 / 104 : 0;
+    ly = ly > 24 ? (ly - 24) * 127 / 103 : ly < -24 ? (ly + 24) * 128 / 104 : 0;
+    if (lx) pad->lx = lx;
+    if (ly) pad->ly = ly;
+    return 1;
+}
+
+/* DAYTONA_KEYS / DAYTONA_KEYS2="from-to:mask;..." (seconds, hex PAD_ mask): scripted input */
+static void scripted(const char *var, char *keys, int *init, PlatPad *pad)
+{
+    const char *k;
+    double t = plat_time_ms() / 1000.0;
+    if (!*init) { *init = 1; if (getenv(var)) snprintf(keys, 512, "%s", getenv(var)); }
+    for (k = keys; *k; ) {
+        double a, b;
+        unsigned int m;
+        if (sscanf(k, "%lf-%lf:%x", &a, &b, &m) == 3 && t >= a && t < b) pad->buttons |= m;
+        while (*k && *k != ';') k++;
+        if (*k) k++;
+    }
+}
+
+static void pedals(PlatPad *pad)
+{
+    if (pad->buttons & PAD_LEFT) pad->lx = -128;
+    if (pad->buttons & PAD_RIGHT) pad->lx = 127;
+    if (pad->buttons & PAD_CROSS) pad->rtrig = 255;
+    if (pad->buttons & PAD_SQUARE) pad->ltrig = 255;
+}
+
+/* player 2: the second XInput controller */
+int plat_poll2(PlatPad *pad)
+{
+    static char keys[512];
+    static int init;
+    int on;
+    memset(pad, 0, sizeof *pad);
+    on = xi_read(1, pad);
+    scripted("DAYTONA_KEYS2", keys, &init, pad);
+    if (keys[0]) on = 1;
+    pedals(pad);
+    return on;
+}
+
+/* player 1: the keyboard, plus the first XInput controller */
 int plat_poll(PlatPad *pad)
 {
     MSG m;
@@ -535,20 +634,10 @@ int plat_poll(PlatPad *pad)
         DispatchMessageA(&m);
     }
     memset(pad, 0, sizeof *pad);
-    /* DAYTONA_KEYS="from-to:mask;..." (seconds, hex PAD_ mask): scripted input */
     {
         static char keys[512];
         static int init;
-        const char *k;
-        double t = plat_time_ms() / 1000.0;
-        if (!init) { init = 1; if (getenv("DAYTONA_KEYS")) snprintf(keys, sizeof keys, "%s", getenv("DAYTONA_KEYS")); }
-        for (k = keys; *k; ) {
-            double a, b;
-            unsigned int m;
-            if (sscanf(k, "%lf-%lf:%x", &a, &b, &m) == 3 && t >= a && t < b) pad->buttons |= m;
-            while (*k && *k != ';') k++;
-            if (*k) k++;
-        }
+        scripted("DAYTONA_KEYS", keys, &init, pad);
     }
     focus = GetForegroundWindow() == s_wnd;
     if (focus) {
@@ -557,13 +646,9 @@ int plat_poll(PlatPad *pad)
             if (s_key[i] == VK_RETURN && alt) continue;   /* Alt+Enter: fullscreen, not Start */
             if (GetAsyncKeyState(s_key[i]) & 0x8000) pad->buttons |= 1u << i;
         }
+        xi_read(0, pad);
     }
-    {
-        if (pad->buttons & PAD_LEFT) pad->lx = -128;
-        if (pad->buttons & PAD_RIGHT) pad->lx = 127;
-        if (pad->buttons & PAD_CROSS) pad->rtrig = 255;
-        if (pad->buttons & PAD_SQUARE) pad->ltrig = 255;
-    }
+    pedals(pad);
     return !s_quit;
 }
 

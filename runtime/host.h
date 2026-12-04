@@ -38,6 +38,7 @@ int   host_fseek(void *f, int off, int whence);
 int   host_ftell(void *f);
 void  host_fclose(void *f);
 int   host_fexists(const char *path);
+void *host_read_all(const char *path, unsigned int *len);   /* malloc'd; NULL if missing */
 int   host_mkdir(const char *path);
 int   host_remove(const char *path);
 

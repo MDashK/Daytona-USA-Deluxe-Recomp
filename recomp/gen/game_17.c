@@ -6,20 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 0044b3c8 */
-#define DAT_004d8d08 (*(recomp_s32u *(*))VA(0x004d8d08))
-#define DAT_004d8d0c (*(recomp_s32u *(*))VA(0x004d8d0c))
-undefined4 FUN_0044b3c8(void)
-{
-  RECOMP_ENTER(0x0044b3c8);  FUN_0041040d(DAT_004d8d08);
-  DAT_004d8d08 = (recomp_s32u *)0x0;
-  FUN_004368e5(DAT_004d8d0c);
-  DAT_004d8d0c = (recomp_s32u *)0x0;
-  return 1;
-}
-#undef DAT_004d8d08
-#undef DAT_004d8d0c
-
 /* 0044b40d */
 #define DAT_004d8d00 (*(int (*))VA(0x004d8d00))
 #define DAT_0089ce18 (*(int (*))VA(0x0089ce18))
@@ -1480,8 +1466,8 @@ uint FUN_0044d205(void)
 #define DAT_00861032 (*(char (*))VA(0x00861032))
 #define DAT_00617400 (*(undefined2 (*))VA(0x00617400))
 #define DAT_008668ec (*(undefined4 (*))VA(0x008668ec))
-#define DAT_00860d90 (*(undefined4 (*))VA(0x00860d90))
-#define DAT_00860d94 (*(undefined2 (*))VA(0x00860d94))
+#define DAT_00860d90 (*(undefined (*))VA(0x00860d90))
+#define DAT_00860d94 (*(undefined (*))VA(0x00860d94))
 #define DAT_004e9edc (*(undefined (*))VA(0x004e9edc))
 #define DAT_0050e4a8 (*(undefined (*))VA(0x0050e4a8))
 #define DAT_0050e4c0 (*(undefined (*))VA(0x0050e4c0))
@@ -2798,3 +2784,65 @@ void FUN_0044f200(int param_1)
 #undef local_114
 #undef local_c
 #undef local_8
+
+/* 0044f5f6 */
+#define DAT_004bf210 (*(int (*))VA(0x004bf210))
+#define DAT_00864bd0 (*(int (*))VA(0x00864bd0))
+#define local_8 (*(recomp_s16u *(*))(_frame + 192))
+#define local_80 (*(void *(*))(_frame + 72))
+#define local_7c (*(size_t (*))(_frame + 76))
+#define local_78 (*(SIZE_T (*))(_frame + 80))
+#define local_74 (*(int (*)[2])(_frame + 84))
+#define local_6c (*(size_t (*))(_frame + 92))
+#define local_68 (*(size_t (*))(_frame + 96))
+#define local_64 (*(int (*))(_frame + 100))
+#define local_88 (*(uint (*))(_frame + 64))
+void FUN_0044f5f6(undefined4 param_1,recomp_u32u *param_2,size_t *param_3)
+{
+  unsigned char _frame[200] RECOMP_ALIGN8;
+  recomp_s16u *psVar1;
+  recomp_s32u *piVar2;
+  LPVOID pvVar3;
+  RECOMP_ENTER(0x0044f5f6);  
+  piVar2 = (recomp_s32u *)FUN_004133c3(param_1);
+  FUN_00458583(piVar2,local_74,&local_8);
+  if (piVar2 != (recomp_s32u *)0x0) {
+    (**(code **)(*piVar2 + 8))(piVar2);
+  }
+  if (DAT_004bf210 == 0) {
+    FUN_0044a88a((int)local_74,local_8);
+  }
+  else {
+    FUN_00462d03((int)local_74,local_8);
+  }
+  *param_3 = local_68;
+  param_3[1] = local_6c;
+  local_78 = local_6c * local_68;
+  local_7c = local_68;
+  if (DAT_00864bd0 != 0) {
+    local_78 = local_78 * 2;
+    local_7c = local_68 << 1;
+  }
+  pvVar3 = FUN_00444770(local_78);
+  psVar1 = local_8;
+  *param_2 = pvVar3;
+  local_80 = (void *)*param_2;
+  for (local_88 = 0; local_88 < local_6c; local_88 = local_88 + 1) {
+    crt__memcpy(local_80,local_8,local_7c);
+    local_80 = (void *)((int)local_80 + local_7c);
+    local_8 = (recomp_s16u *)((int)local_8 + local_64);
+  }
+  FUN_00444918(psVar1);
+  return;
+}
+#undef DAT_004bf210
+#undef DAT_00864bd0
+#undef local_8
+#undef local_80
+#undef local_7c
+#undef local_78
+#undef local_74
+#undef local_6c
+#undef local_68
+#undef local_64
+#undef local_88

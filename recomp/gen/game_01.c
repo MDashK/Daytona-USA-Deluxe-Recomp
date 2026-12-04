@@ -3622,82 +3622,6 @@ void FUN_0040cfd0(int param_1)
 #undef DAT_00861860
 #undef DAT_0089ceec
 
-/* 0040d04f */
-#define s_Name_ld_004b9160 (*(char (*)[1])VA(0x004b9160))
-#define s_Data_ld_004b9168 (*(char (*)[1])VA(0x004b9168))
-#define s_JoystickSettings_004b9170 (*(char (*)[1])VA(0x004b9170))
-#define s_JoystickSettings_004b9184 (*(char (*)[1])VA(0x004b9184))
-#define DAT_004b9198 (*(undefined (*))VA(0x004b9198))
-#define s_JoystickSettings_004b919c (*(char (*)[1])VA(0x004b919c))
-#define s_JoystickSettings_004b91b0 (*(char (*)[1])VA(0x004b91b0))
-#define DAT_004ec4d0 (*(undefined1 (*))VA(0x004ec4d0))
-#define DAT_00864c24 (*(undefined (*))VA(0x00864c24))
-#define DAT_0089c8f8 (*(undefined (*))VA(0x0089c8f8))
-#define local_294 (*(BYTE (*)[256])(_frame + 64))
-#define local_194 (*(BYTE (*)[260])(_frame + 320))
-#define local_90 (*(char (*)[64])(_frame + 580))
-#define local_50 (*(char (*)[64])(_frame + 644))
-#define local_c (*(BYTE *(*))(_frame + 712))
-#define local_10 (*(recomp_s32u *(*))(_frame + 708))
-#define local_8 (*(int (*))(_frame + 716))
-void FUN_0040d04f(int param_1)
-{
-  unsigned char _frame[728] RECOMP_ALIGN8;
-  bool bVar1;
-  int iVar2;
-  RECOMP_ENTER(0x0040d04f);  
-  for (local_8 = 0; local_8 < 2; local_8 = local_8 + 1) {
-    local_c = &DAT_0089c8f8 + local_8 * 0x40;
-    local_10 = *(recomp_s32u **)(&DAT_00864c24 + local_8 * 4);
-    if (local_10 == (recomp_s32u *)0x0) {
-      if (param_1 == 0) {
-        crt__memset(local_c,0,0x40);
-      }
-    }
-    else {
-      crt__sprintf(local_90,s_Name_ld_004b9160,local_8 + 1);
-      crt__sprintf(local_50,s_Data_ld_004b9168,local_8 + 1);
-      FUN_0043c9b4(local_10,(LPSTR)local_194);
-      if (param_1 == 0) {
-        bVar1 = false;
-        iVar2 = FUN_00418e80(s_JoystickSettings_004b919c,local_90,&DAT_004b9198,local_294,0x100,
-                             &DAT_004ec4d0);
-        if ((((iVar2 != 0) && (iVar2 = w32_lstrlenA((LPCSTR)local_294), 0 < iVar2)) &&
-            (iVar2 = w32_lstrcmpA((LPCSTR)local_194,(LPCSTR)local_294), iVar2 == 0)) &&
-           (iVar2 = FUN_00418f57(s_JoystickSettings_004b91b0,local_50,local_c,0x40,&DAT_004ec4d0),
-           iVar2 != 0)) {
-          bVar1 = true;
-        }
-        if (!bVar1) {
-          FUN_004412bc((LPCSTR)local_194,local_c);
-        }
-      }
-      else {
-        FUN_00418cc1(s_JoystickSettings_004b9170,local_90,local_194,&DAT_004ec4d0);
-        FUN_00418da4(s_JoystickSettings_004b9184,local_50,local_c,0x40,&DAT_004ec4d0);
-      }
-    }
-  }
-  return;
-}
-#undef s_Name_ld_004b9160
-#undef s_Data_ld_004b9168
-#undef s_JoystickSettings_004b9170
-#undef s_JoystickSettings_004b9184
-#undef DAT_004b9198
-#undef s_JoystickSettings_004b919c
-#undef s_JoystickSettings_004b91b0
-#undef DAT_004ec4d0
-#undef DAT_00864c24
-#undef DAT_0089c8f8
-#undef local_294
-#undef local_194
-#undef local_90
-#undef local_50
-#undef local_c
-#undef local_10
-#undef local_8
-
 /* 0040d214 */
 #define DAT_004b9148 (*(undefined (*))VA(0x004b9148))
 #define s_Data_ld_004b91c4 (*(char (*)[1])VA(0x004b91c4))
@@ -4242,5 +4166,29 @@ void FUN_0040dc03(recomp_s32u *param_1)
 #undef local_24
 #undef local_20
 #undef local_1c
+#undef local_c
+#undef local_8
+
+/* 0040de17 */
+#define local_10 (*(int (*))(_frame + 64))
+#define local_c (*(int (*))(_frame + 68))
+#define local_8 (*(recomp_s16u *(*))(_frame + 72))
+void FUN_0040de17(recomp_s32u *param_1)
+{
+  unsigned char _frame[80] RECOMP_ALIGN8;
+  RECOMP_ENTER(0x0040de17);  
+  local_8 = *(recomp_s16u **)((int)param_1 + 0x16);
+  *(recomp_s16u *)((int)param_1 + 0xe) = local_8[5] + *(recomp_s16u *)((int)param_1 + 0xe);
+  FUN_004563cb((int)*(recomp_s16u *)((int)param_1 + 0xe),&local_10,&local_c);
+  *param_1 = local_8[3] * local_c + *local_8 * 0x10000;
+  param_1[2] = local_8[3] * local_10 + local_8[2] * 0x10000;
+  param_1[1] = (int)local_8[1] << 0x10;
+  *(recomp_s16u *)((int)param_1 + 0x12) = *(recomp_s16u *)((int)param_1 + 0x12) + 0x30;
+  if (0x2ff < *(recomp_s16u *)((int)param_1 + 0x12)) {
+    *(recomp_u16u *)((int)param_1 + 0x12) = 0;
+  }
+  return;
+}
+#undef local_10
 #undef local_c
 #undef local_8

@@ -6,6 +6,7 @@
 004337e0  # course block table: port draw distance option
 00462bab  # default colour stores dropped by Ghidra
 0045ecea  # _chkstk frame: stack lost, no joystick created
+0040d04f  # port: joystick button maps always the device default
 0040d4fc  # port: high-polygon mode on by default
 0048075b  # lifted instruction by instruction (tools/lift_engine.py)
 00480eb3  # lifted instruction by instruction (tools/lift_engine.py)

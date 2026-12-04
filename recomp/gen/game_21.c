@@ -6,16 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 0045690f */
-#define DAT_004e94ac (*(undefined4 (*))VA(0x004e94ac))
-void FUN_0045690f(undefined4 param_1)
-{
-  RECOMP_ENTER(0x0045690f);  DAT_004e94ac = param_1;
-  FUN_00499780();
-  return;
-}
-#undef DAT_004e94ac
-
 /* 00456927 */
 #define DAT_004e94ac (*(undefined4 (*))VA(0x004e94ac))
 void FUN_00456927(undefined4 param_1)
@@ -1798,3 +1788,18 @@ undefined4 FUN_00458f49(int param_1)
 }
 #undef DAT_004e0854
 #undef DAT_004e0864
+
+/* 00458fae */
+#define DAT_004e0854 (*(int (*))VA(0x004e0854))
+#define DAT_004e0860 (*(int (*))VA(0x004e0860))
+undefined4 FUN_00458fae(void)
+{
+  RECOMP_ENTER(0x00458fae);  if (DAT_004e0854 == 7) {
+    FUN_00437f56(DAT_004e0860);
+    FUN_004381c5(DAT_004e0860,0);
+    DAT_004e0854 = 8;
+  }
+  return 1;
+}
+#undef DAT_004e0854
+#undef DAT_004e0860

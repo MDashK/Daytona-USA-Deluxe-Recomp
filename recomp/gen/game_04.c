@@ -6,52 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00414b4c */
-#define DAT_004ba784 (*(int (*))VA(0x004ba784))
-#define DAT_0089c584 (*(recomp_s32u *(*))VA(0x0089c584))
-#define DAT_004ba780 (*(recomp_s32u *(*))VA(0x004ba780))
-#define DAT_0089c578 (*(LPCVOID (*))VA(0x0089c578))
-#define DAT_0089c570 (*(LPCVOID (*))VA(0x0089c570))
-void FUN_00414b4c(void)
-{
-  HGLOBAL pvVar1;
-  RECOMP_ENTER(0x00414b4c);  
-  if (DAT_004ba784 != 0) {
-    FUN_0041489d();
-    if (DAT_0089c584 != (recomp_s32u *)0x0) {
-      FUN_0044436c(DAT_0089c584);
-      if (DAT_0089c584 != (recomp_s32u *)0x0) {
-        (**(code **)(*DAT_0089c584 + 8))(DAT_0089c584);
-        DAT_0089c584 = (recomp_s32u *)0x0;
-      }
-    }
-    if (DAT_004ba780 != (recomp_s32u *)0x0) {
-      (**(code **)(*DAT_004ba780 + 8))(DAT_004ba780);
-      DAT_004ba780 = (recomp_s32u *)0x0;
-    }
-    if (DAT_0089c578 != (LPCVOID)0x0) {
-      pvVar1 = w32_GlobalHandle(DAT_0089c578);
-      w32_GlobalUnlock(pvVar1);
-      pvVar1 = w32_GlobalHandle(DAT_0089c578);
-      w32_GlobalFree(pvVar1);
-      DAT_0089c578 = (LPCVOID)0x0;
-    }
-    if (DAT_0089c570 != (LPCVOID)0x0) {
-      pvVar1 = w32_GlobalHandle(DAT_0089c570);
-      w32_GlobalUnlock(pvVar1);
-      pvVar1 = w32_GlobalHandle(DAT_0089c570);
-      w32_GlobalFree(pvVar1);
-      DAT_0089c570 = (LPCVOID)0x0;
-    }
-  }
-  return;
-}
-#undef DAT_004ba784
-#undef DAT_0089c584
-#undef DAT_004ba780
-#undef DAT_0089c578
-#undef DAT_0089c570
-
 /* 00414c4c */
 #define DAT_004ba784 (*(int (*))VA(0x004ba784))
 void FUN_00414c4c(int param_1,undefined4 param_2)
@@ -2267,4 +2221,13 @@ void FUN_00418254(recomp_u32u *param_1)
   FUN_0045eb80(*param_1);
   w32_DefWindowProcA((HWND)*param_1,param_1[1],param_1[2],param_1[3]);
   return;
+}
+
+/* 004182a0 */
+uint FUN_004182a0(HMENU param_1,UINT param_2,UINT param_3)
+{
+  UINT UVar1;
+  RECOMP_ENTER(0x004182a0);  
+  UVar1 = w32_GetMenuState(param_1,param_2,param_3);
+  return (UVar1 & 1) == 0;
 }

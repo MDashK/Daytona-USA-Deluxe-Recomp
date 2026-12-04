@@ -1,8 +1,8 @@
-# Daytona USA Deluxe for PS Vita and Windows
+# Daytona USA Deluxe for PS Vita, Xbox 360 and Windows
 
 A native port of **Daytona USA Deluxe** (SEGA, PC, 1997) to the **PlayStation
-Vita**, with a Windows version from the same code. It is not an emulator: the
-game's code was recompiled to run natively.
+Vita** and the **Xbox 360**, with a Windows version from the same code. It is
+not an emulator: the game's code was recompiled to run natively.
 
 **You need your own original Daytona USA Deluxe CD.** No game files are
 included here. The converter included in the release makes them from your
@@ -10,8 +10,10 @@ disc.
 
 ## Features
 
-- Full game: Arcade, Time Attack, 1P vs 2P (not yet tested), Records, replays,
+- Full game: Arcade, Time Attack, 1P vs 2P (split screen), Records, replays,
   every course and time of day of the v1.20E update
+- **1P vs 2P with two controllers**: on the PS TV, the Xbox 360 and Windows
+  (XInput)
 - 30 FPS, as on the original PC version (there's a reason for this. For more info, keep reading)
 - **Widescreen 16:9**: the 3D fills the screen, the sky extends to the edges,
   and the race HUD moves to the screen edges
@@ -39,6 +41,12 @@ disc.
 - `libshacccg.suprx` installed (it is needed by most vitaGL games; if
   you don't have it, install it with ShaRKBR33D)
 - About 160 MB free on `ux0:`
+
+**For the Xbox 360:**
+
+- An Xbox 360 that runs homebrew (RGH / JTAG) and a dashboard that starts
+  `.xex` files (Aurora, FSD or XeXMenu)
+- About 160 MB free on the hard disk or a USB drive
 
 **For Windows:** any PC with OpenGL graphics.
 
@@ -72,7 +80,18 @@ and converts the CD music to MP3. When it finishes, the output folder holds a
    should see `DAYTONA USA Deluxe.exe`, `Resource`, `CDDA_BGM` and the rest.
 3. Start **Daytona USA Deluxe** from the LiveArea.
 
-### 2b. Windows
+### 2b. Xbox 360
+
+1. Make a folder for the game on the console, for example
+   `Hdd1:\Games\DaytonaUSADX\`.
+2. Copy `default.xex` (in `Xbox360`) into it.
+3. Copy the **contents** of the converter's `data\dayusadx` folder into the
+   same folder, next to `default.xex` (`DAYTONA USA Deluxe.exe`, `Resource`,
+   `CDDA_BGM` and the rest). A `data\dayusadx` folder beside `default.xex`
+   works too.
+4. Start `default.xex` from Aurora, FSD or XeXMenu.
+
+### 2c. Windows
 
 1. Copy `DaytonaUSADX.exe` (in `Windows`) into the converter's output folder,
    next to its `data` folder.
@@ -80,23 +99,29 @@ and converts the CD music to MP3. When it finishes, the output folder holds a
 
 ## Controls
 
-| Action | PS Vita | Windows (default keys) |
-|--------|---------|------------------------|
-| Steer | Left stick / D-pad | ← → |
-| Accelerate | Cross | X |
-| Brake | Square (or Circle) | Z |
-| Shift up / down | R / L (or D-pad ↑ / ↓) | S / A (or ↑ / ↓) |
-| Change view | Triangle | C |
-| Start / confirm | Start | Enter |
-| Back | Circle | Esc |
-| Options menu (on the main menu) | Select | Backspace |
-| Fullscreen | — | Alt+Enter |
+| Action | PS Vita | PS TV (DualShock 3 / 4) | Xbox 360 | Windows (default keys) |
+|--------|---------|-------------------------|----------|------------------------|
+| Steer | Left stick / D-pad | Left stick / D-pad | Left stick / D-pad | ← → |
+| Accelerate | Cross | Cross or R2 | A or RT | X |
+| Brake | Square (or Circle) | Square or L2 | X or LT | Z |
+| Shift up / down | R / L (or D-pad ↑ / ↓) | R1 / L1 (or D-pad ↑ / ↓) | RB / LB (or D-pad ↑ / ↓) | S / A (or ↑ / ↓) |
+| Change view | Triangle | Triangle | Y | C |
+| Start / confirm | Start | Start | START | Enter |
+| Back | Circle | Circle | B | Esc |
+| Options menu (on the main menu) | Select | Select | BACK | Backspace |
+| Fullscreen | — | — | — | Alt+Enter |
 
-On Windows, every key can be changed in the options menu (KEYS page).
+On Windows, every key can be changed in the options menu (KEYS page). An
+Xbox (XInput) controller works too.
+
+**1P vs 2P:** player 2 uses the second controller: controller 2 on the PS TV
+and the Xbox 360, the second XInput controller on Windows. Player 1 keeps
+the first controller (and the keyboard on Windows).
 
 ## Saves and settings
 
 - **PS Vita:** records and settings are kept in `ux0:data/dayusadx/registry.dat`.
+- **Xbox 360:** they are kept in `registry.dat` in the game folder.
 - **Windows:** they are kept in `data\dayusadx\registry.dat`.
 - **When it saves:** after you enter your name and after the records screen,
   and when you quit through **EXIT**.
@@ -114,11 +139,14 @@ On Windows, every key can be changed in the options menu (KEYS page).
   the CD audio tracks. Convert again from the BIN/CUE or the disc.
 - **The game doesn't start on the Vita**: check that `libshacccg.suprx` is
   installed.
+- **Player 2 does nothing in 1P vs 2P**: connect the second controller (on
+  the PS TV it must be paired as controller 2).
+- **Windows log window**: run `DaytonaUSADX.exe --console` to see the log
+  as it is written.
 
 ## Known limitations
 
 - Online/LAN multiplayer is not available.
-- 1P vs 2P split screen is, but it's untested for now.
 - Opponent cars can briefly disappear when they are beside you in
   widescreen. This is how the original game decides which cars to draw.
 - The name entry and records screens stay in 4:3.

@@ -6,12 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00435fa1 */
-undefined4 FUN_00435fa1(void)
-{
-  RECOMP_ENTER(0x00435fa1);  return 1;
-}
-
 /* 00435fac */
 /* WARNING: Stack frame is not setup normally: Input value of stackpointer is not used */
 undefined4 FUN_00435fac(void)
@@ -3912,3 +3906,27 @@ void FUN_0043be98(void)
 #undef DAT_00861014
 #undef DAT_00866684
 #undef DAT_004d38d8
+
+/* 0043bedc */
+#define DAT_004d38d8 (*(int (*))VA(0x004d38d8))
+#define DAT_004d38dc (*(int (*))VA(0x004d38dc))
+undefined4 FUN_0043bedc(int param_1)
+{
+  RECOMP_ENTER(0x0043bedc);  if (param_1 == 0x9c42) {
+    if (DAT_004d38d8 != 4) {
+      if (DAT_004d38d8 == 5) {
+        FUN_0043be31();
+      }
+      else {
+        DAT_004d38dc = DAT_004d38d8;
+        DAT_004d38d8 = 4;
+      }
+    }
+  }
+  else if (param_1 == 0x9c43) {
+    FUN_0043be98();
+  }
+  return 1;
+}
+#undef DAT_004d38d8
+#undef DAT_004d38dc

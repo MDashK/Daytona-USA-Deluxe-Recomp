@@ -188,8 +188,10 @@ int w32_DirectSoundCreate(void *guid, void *out, void *outer)
 }
 
 /* ---- DirectInput ------------------------------------------------------------ */
-extern PlatPad g_pad;
-typedef struct DIDev { ComHdr h; int keyboard; uint fmt_size; int rmin, rmax; } DIDev;
+extern PlatPad g_pad, g_pad2;
+/* pad: which player's controller a joystick device reads (0 or 1) */
+#define JOY_GUID1 0x6f1d2b70u                   /* joystick instance GUIDs: + player */
+typedef struct DIDev { ComHdr h; int keyboard, pad; uint fmt_size; int rmin, rmax; } DIDev;
 
 /* DIK scan codes for the pad (keyboard device), following the game's default
  * player-1 keys (FUN_0044131b): X accelerate, Z brake, C view, Up/Down gears,
@@ -247,8 +249,9 @@ static uint DD_GetDeviceState(DIDev *d, uint n, unsigned char *buf)
          * up/down, R/L; never the stick), button 1 accelerate, 2 brake,
          * 3 view, 9 start */
         int *ax = (int *)buf, x, y = 0;
-        unsigned int b = g_pad.buttons;
-        x = g_pad.lx * 256;
+        const PlatPad *pp = d->pad ? &g_pad2 : &g_pad;
+        unsigned int b = pp->buttons;
+        x = pp->lx * 256;
         if (b & PAD_LEFT) x = -32768;
         if (b & PAD_RIGHT) x = 32767;
         if (b & (PAD_UP | PAD_R)) y = -32768;
@@ -273,6 +276,7 @@ static uint DD_GetDeviceInfo(DIDev *d, uint *inst)
     inst[9] = d->keyboard ? 0x103 : 0x104;
     host_snprintf((char *)(inst + 10), 260, d->keyboard ? "Keyboard" : "SEGA SATURN PAD");
     host_snprintf((char *)(inst + 75), 260, d->keyboard ? "Keyboard" : "SEGA SATURN PAD");
+    if (!d->keyboard) { inst[1] = JOY_GUID1 + (uint)d->pad; inst[2] = 0x11cfd5a0; inst[3] = 0x4445bfc7; inst[4] = 0x00005453; }
     return DD_OK;
 }
 static uint DD_NoEffect(void) { return DDERR_UNSUPPORTED; }
@@ -294,23 +298,32 @@ static uint I_CreateDevice(ComHdr *di, void *guid, void **out, void *u)
     DIDev *d = (DIDev *)com_new(vt_didev, K_DIDEV, sizeof(DIDev));
     (void)di; (void)u;
     d->keyboard = guid_is(guid, "6F1D2B61-D5A0-11CF-BFC7-444553540000");
+    /* the joystick instances EnumDevices lists: Data1 = JOY_GUID1 + player */
+    if (!d->keyboard && guid && *(const uint *)guid == JOY_GUID1 + 1) d->pad = 1;
     d->rmin = 0; d->rmax = 65535;
-    rt_log("DirectInput: CreateDevice (%s)\n", d->keyboard ? "keyboard" : "joystick/mouse");
+    rt_log("DirectInput: CreateDevice (%s)\n", d->keyboard ? "keyboard" : d->pad ? "joystick 2" : "joystick 1");
     *out = d;
     return DD_OK;
 }
+/* two joysticks, one per player (1P vs 2P): the game opens a device per
+ * instance (FUN_0045ecea) and reads each into its own state; player 2's is
+ * fed by the platform's second controller (plat_poll2), idle when absent */
 static uint I_EnumDevices(ComHdr *di, uint type, int (*cb)(), void *ctx, uint fl)
 {
     static uint inst[146];
+    int k;
     (void)di; (void)fl;
     if (type == 0 || type == 4) {           /* DIDEVTYPE_JOYSTICK */
-        memset(inst, 0, sizeof inst);
-        inst[0] = 580;
-        inst[1] = 0x6f1d2b70; inst[2] = 0x11cfd5a0; inst[3] = 0x4445bfc7; inst[4] = 0x00005453;  /* instance guid */
-        inst[9] = 0x104;
-        host_snprintf((char *)(inst + 10), 260, "SEGA SATURN PAD");
-        host_snprintf((char *)(inst + 75), 260, "SEGA SATURN PAD");
-        cb(inst, ctx);
+        for (k = 0; k < 2; k++) {
+            memset(inst, 0, sizeof inst);
+            inst[0] = 580;
+            inst[1] = JOY_GUID1 + (uint)k; inst[2] = 0x11cfd5a0; inst[3] = 0x4445bfc7; inst[4] = 0x00005453;  /* instance guid */
+            inst[5] = 0x6f1d2b70; inst[6] = 0x11cfd5a0; inst[7] = 0x4445bfc7; inst[8] = 0x00005453;            /* product guid */
+            inst[9] = 0x104;
+            host_snprintf((char *)(inst + 10), 260, "SEGA SATURN PAD");
+            host_snprintf((char *)(inst + 75), 260, "SEGA SATURN PAD");
+            if (!cb(inst, ctx)) break;      /* DIENUM_STOP */
+        }
     }
     return DD_OK;
 }

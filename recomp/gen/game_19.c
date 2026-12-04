@@ -6,35 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00452620 */
-#define local_8 (*(LRESULT (*))(_frame + 64))
-LRESULT FUN_00452620(recomp_u32u *param_1,undefined4 param_2,undefined2 param_3)
-{
-  unsigned char _frame[72] RECOMP_ALIGN8;
-  RECOMP_ENTER(0x00452620);  
-  switch(param_3) {
-  case 0x9ca5:
-    local_8 = FUN_0045270e(param_1);
-    break;
-  case 0x9ca6:
-    local_8 = FUN_00452757(param_1);
-    break;
-  case 0x9ca7:
-    local_8 = FUN_00452800(param_1);
-    break;
-  case 0x9ca8:
-    local_8 = FUN_0045282e(param_1);
-    break;
-  case 0x9ca9:
-    local_8 = FUN_0045285c(param_1);
-    break;
-  default:
-    local_8 = w32_DefWindowProcA((HWND)*param_1,param_1[1],param_1[2],param_1[3]);
-  }
-  return local_8;
-}
-#undef local_8
-
 /* 0045270e */
 #define DAT_00861c6c (*(HINSTANCE (*))VA(0x00861c6c))
 undefined4 FUN_0045270e(recomp_u32u *param_1)
@@ -2372,4 +2343,25 @@ undefined4 FUN_00455e18(undefined4 param_1)
   return DAT_004e949c;
 }
 #undef DAT_004e94ac
+#undef DAT_004e949c
+
+/* 00455e3a */
+#define DAT_004e94ac (*(undefined4 (*))VA(0x004e94ac))
+#define DAT_004e94b0 (*(undefined4 (*))VA(0x004e94b0))
+#define DAT_004e94b4 (*(uint (*))VA(0x004e94b4))
+#define DAT_004e94b8 (*(undefined4 (*))VA(0x004e94b8))
+#define DAT_004e949c (*(undefined4 (*))VA(0x004e949c))
+undefined4 FUN_00455e3a(undefined4 param_1,undefined4 param_2,uint param_3,undefined4 param_4)
+{
+  RECOMP_ENTER(0x00455e3a);  DAT_004e94ac = param_1;
+  DAT_004e94b0 = param_2;
+  DAT_004e94b4 = param_3 & 0xffff;
+  DAT_004e94b8 = param_4;
+  FUN_00485339();
+  return DAT_004e949c;
+}
+#undef DAT_004e94ac
+#undef DAT_004e94b0
+#undef DAT_004e94b4
+#undef DAT_004e94b8
 #undef DAT_004e949c

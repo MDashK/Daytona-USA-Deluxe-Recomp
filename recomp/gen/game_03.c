@@ -6,17 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00412177 */
-#define s_cd_play___004b9b88 (*(char (*)[1])VA(0x004b9b88))
-void FUN_00412177(byte param_1)
-{
-  RECOMP_ENTER(0x00412177);  w32_OutputDebugStringA(s_cd_play___004b9b88);
-  FUN_00425862();
-  FUN_00425be2((uint)param_1,(uint)param_1,0xf);
-  return;
-}
-#undef s_cd_play___004b9b88
-
 /* 004121a5 */
 #define DAT_004b9a74 (*(char (*))VA(0x004b9a74))
 void FUN_004121a5(char param_1)
@@ -1934,3 +1923,49 @@ void FUN_00414ac6(recomp_s32u *param_1)
   return;
 }
 #undef DAT_004ba784
+
+/* 00414b4c */
+#define DAT_004ba784 (*(int (*))VA(0x004ba784))
+#define DAT_0089c584 (*(recomp_s32u *(*))VA(0x0089c584))
+#define DAT_004ba780 (*(recomp_s32u *(*))VA(0x004ba780))
+#define DAT_0089c578 (*(LPCVOID (*))VA(0x0089c578))
+#define DAT_0089c570 (*(LPCVOID (*))VA(0x0089c570))
+void FUN_00414b4c(void)
+{
+  HGLOBAL pvVar1;
+  RECOMP_ENTER(0x00414b4c);  
+  if (DAT_004ba784 != 0) {
+    FUN_0041489d();
+    if (DAT_0089c584 != (recomp_s32u *)0x0) {
+      FUN_0044436c(DAT_0089c584);
+      if (DAT_0089c584 != (recomp_s32u *)0x0) {
+        (**(code **)(*DAT_0089c584 + 8))(DAT_0089c584);
+        DAT_0089c584 = (recomp_s32u *)0x0;
+      }
+    }
+    if (DAT_004ba780 != (recomp_s32u *)0x0) {
+      (**(code **)(*DAT_004ba780 + 8))(DAT_004ba780);
+      DAT_004ba780 = (recomp_s32u *)0x0;
+    }
+    if (DAT_0089c578 != (LPCVOID)0x0) {
+      pvVar1 = w32_GlobalHandle(DAT_0089c578);
+      w32_GlobalUnlock(pvVar1);
+      pvVar1 = w32_GlobalHandle(DAT_0089c578);
+      w32_GlobalFree(pvVar1);
+      DAT_0089c578 = (LPCVOID)0x0;
+    }
+    if (DAT_0089c570 != (LPCVOID)0x0) {
+      pvVar1 = w32_GlobalHandle(DAT_0089c570);
+      w32_GlobalUnlock(pvVar1);
+      pvVar1 = w32_GlobalHandle(DAT_0089c570);
+      w32_GlobalFree(pvVar1);
+      DAT_0089c570 = (LPCVOID)0x0;
+    }
+  }
+  return;
+}
+#undef DAT_004ba784
+#undef DAT_0089c584
+#undef DAT_004ba780
+#undef DAT_0089c578
+#undef DAT_0089c570

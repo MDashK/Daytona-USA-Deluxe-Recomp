@@ -18,6 +18,35 @@
 #include <unistd.h>
 #endif
 
+/* values this file writes through pointers into the caller's memory: on the
+ * Xbox 360 the callers live in the little-endian world (xbox360/tools/
+ * leswap.py), so they are stored little-endian there */
+static void out_int(void *p, unsigned int v)
+{
+#if defined(__XBOX360__)
+    unsigned char *b = (unsigned char *)p;
+    b[0] = (unsigned char)v; b[1] = (unsigned char)(v >> 8); b[2] = (unsigned char)(v >> 16); b[3] = (unsigned char)(v >> 24);
+#else
+    *(unsigned int *)p = v;
+#endif
+}
+
+/* strtol / strtoul whose end pointer goes back into the caller's memory */
+long host_strtol(const char *s, char **end, int base)
+{
+    char *e;
+    long v = strtol(s, &e, base);
+    if (end) out_int(end, (unsigned int)(unsigned long)e);
+    return v;
+}
+unsigned long host_strtoul(const char *s, char **end, int base)
+{
+    char *e;
+    unsigned long v = strtoul(s, &e, base);
+    if (end) out_int(end, (unsigned int)(unsigned long)e);
+    return v;
+}
+
 /* malloc with a size header so HeapSize/GlobalSize work */
 typedef struct { unsigned int size, magic; } Hdr;
 #define HMAGIC 0x48454150u
@@ -111,20 +140,96 @@ const char *host_strstr_i(const char *h, const char *n)
     return NULL;
 }
 
-void *host_fopen(const char *path, const char *mode) { return fopen(path, mode); }
+#if defined(__XBOX360__)
+/* the 360's kernel wants back slashes (game:\Resource\...) */
+static const char *native_path(const char *p, char *buf, unsigned int n)
+{
+    unsigned int i;
+    for (i = 0; p[i] && i < n - 1; i++) buf[i] = p[i] == '/' ? '\\' : p[i];
+    buf[i] = 0;
+    return buf;
+}
+#define NATIVE(p) native_path(p, _np, sizeof _np)
+#define NP_BUF char _np[512]
+#else
+#define NATIVE(p) (p)
+#define NP_BUF
+#endif
+
+#if defined(__XBOX360__)
+/* The 360's C runtime reads through stdio in small blocks (a 7 MB MP3 took
+ * many seconds, so the music started late): files here are plain
+ * descriptors, and each read is one kernel read of the size asked for. */
+#include <fcntl.h>
+typedef struct { int fd; } HFile;
+void *host_fopen(const char *path, const char *mode)
+{
+    NP_BUF;
+    int fl = O_RDONLY, fd;
+    HFile *h;
+    if (strchr(mode, 'w')) fl = O_WRONLY | O_CREAT | O_TRUNC;
+    else if (strchr(mode, 'a')) fl = O_WRONLY | O_CREAT | O_APPEND;
+    if (strchr(mode, '+')) fl = (fl & ~(O_RDONLY | O_WRONLY)) | O_RDWR;
+#ifdef O_BINARY
+    fl |= O_BINARY;
+#endif
+    fd = open(NATIVE(path), fl, 0666);
+    if (fd < 0) return NULL;
+    h = (HFile *)malloc(sizeof *h);
+    if (!h) { close(fd); return NULL; }
+    h->fd = fd;
+    return h;
+}
+int host_fread(void *f, void *buf, unsigned int n)
+{
+    unsigned int done = 0;
+    while (done < n) {
+        int r = (int)read(((HFile *)f)->fd, (char *)buf + done, n - done);
+        if (r <= 0) break;
+        done += (unsigned int)r;
+    }
+    return (int)done;
+}
+int host_fwrite(void *f, const void *buf, unsigned int n) { return (int)write(((HFile *)f)->fd, buf, n); }
+int host_fseek(void *f, int off, int whence) { return lseek(((HFile *)f)->fd, off, whence) < 0 ? -1 : 0; }
+int host_ftell(void *f) { return (int)lseek(((HFile *)f)->fd, 0, SEEK_CUR); }
+void host_fclose(void *f) { close(((HFile *)f)->fd); free(f); }
+#else
+void *host_fopen(const char *path, const char *mode) { NP_BUF; return fopen(NATIVE(path), mode); }
 int host_fread(void *f, void *buf, unsigned int n) { return (int)fread(buf, 1, n, (FILE *)f); }
 int host_fwrite(void *f, const void *buf, unsigned int n) { return (int)fwrite(buf, 1, n, (FILE *)f); }
 int host_fseek(void *f, int off, int whence) { return fseek((FILE *)f, off, whence); }
 int host_ftell(void *f) { return (int)ftell((FILE *)f); }
 void host_fclose(void *f) { fclose((FILE *)f); }
-int host_fexists(const char *path) { FILE *f = fopen(path, "rb"); if (f) { fclose(f); return 1; } return 0; }
+#endif
+
+/* a whole file in one buffer (malloc; NULL if missing) */
+void *host_read_all(const char *path, unsigned int *len)
+{
+    void *f = host_fopen(path, "rb");
+    unsigned char *buf;
+    int n;
+    if (!f) return NULL;
+#if !defined(__XBOX360__)
+    setvbuf((FILE *)f, NULL, _IONBF, 0);   /* one big read straight from the file (the Vita: no 1 KB steps) */
+#endif
+    host_fseek(f, 0, SEEK_END);
+    n = host_ftell(f);
+    host_fseek(f, 0, SEEK_SET);
+    buf = n > 0 ? (unsigned char *)malloc((size_t)n) : NULL;
+    if (buf && host_fread(f, buf, (unsigned int)n) != n) { free(buf); buf = NULL; }
+    host_fclose(f);
+    out_int(len, n > 0 ? (unsigned int)n : 0);
+    return buf;
+}
+int host_fexists(const char *path) { NP_BUF; FILE *f = fopen(NATIVE(path), "rb"); if (f) { fclose(f); return 1; } return 0; }
 
 #if defined(_WIN32)
 int host_mkdir(const char *path) { return _mkdir(path); }
 #else
-int host_mkdir(const char *path) { return mkdir(path, 0777); }
+int host_mkdir(const char *path) { NP_BUF; return mkdir(NATIVE(path), 0777); }
 #endif
-int host_remove(const char *path) { return remove(path); }
+int host_remove(const char *path) { NP_BUF; return remove(NATIVE(path)); }
 
 #if defined(_WIN32)
 typedef struct { HANDLE h; WIN32_FIND_DATAA fd; int first; } WDir;
@@ -154,7 +259,8 @@ typedef struct { DIR *d; char path[512]; } PDir;
 void *host_opendir(const char *dir)
 {
     PDir *p;
-    DIR *d = opendir(dir);
+    NP_BUF;
+    DIR *d = opendir(NATIVE(dir));
     if (!d) return NULL;
     p = (PDir *)calloc(1, sizeof *p);
     p->d = d;
@@ -167,11 +273,12 @@ int host_readdir(void *dv, char *name, unsigned int namesz, int *isdir, unsigned
     struct dirent *e = readdir(p->d);
     struct stat st;
     char full[1024];
+    NP_BUF;
     if (!e) return 0;
     snprintf(name, namesz, "%s", e->d_name);
     snprintf(full, sizeof full, "%s/%s", p->path, e->d_name);
-    if (stat(full, &st) == 0) { *isdir = S_ISDIR(st.st_mode); *size = (unsigned int)st.st_size; }
-    else { *isdir = 0; *size = 0; }
+    if (stat(NATIVE(full), &st) == 0) { out_int(isdir, S_ISDIR(st.st_mode) ? 1 : 0); out_int(size, (unsigned int)st.st_size); }
+    else { out_int(isdir, 0); out_int(size, 0); }
     return 1;
 }
 void host_closedir(void *dv) { PDir *p = (PDir *)dv; closedir(p->d); free(p); }
@@ -181,9 +288,23 @@ void host_localtime(HostTime *t)
 {
     time_t now = time(NULL);
     struct tm *tm = localtime(&now);
-    t->year = tm->tm_year + 1900; t->month = tm->tm_mon + 1; t->wday = tm->tm_wday;
-    t->day = tm->tm_mday; t->hour = tm->tm_hour; t->min = tm->tm_min; t->sec = tm->tm_sec; t->ms = 0;
+    out_int(&t->year, tm->tm_year + 1900); out_int(&t->month, tm->tm_mon + 1); out_int(&t->wday, tm->tm_wday);
+    out_int(&t->day, tm->tm_mday); out_int(&t->hour, tm->tm_hour); out_int(&t->min, tm->tm_min);
+    out_int(&t->sec, tm->tm_sec); out_int(&t->ms, 0);
 }
 
 void host_exit(int code) { exit(code); }
+
+/* one lock for the log: several threads write it (the game, the heartbeat,
+ * the music loader) and the 360's C runtime does not lock its FILEs */
+#if defined(_MSC_VER)
+#include <intrin.h>
+static volatile long s_loglock;
+void host_log_lock(void) { while (_InterlockedExchange(&s_loglock, 1)) Sleep(0); }
+void host_log_unlock(void) { _InterlockedExchange(&s_loglock, 0); }
+#else
+static volatile int s_loglock;
+void host_log_lock(void) { while (__atomic_exchange_n(&s_loglock, 1, __ATOMIC_ACQUIRE)) { } }
+void host_log_unlock(void) { __atomic_store_n(&s_loglock, 0, __ATOMIC_RELEASE); }
+#endif
 int getenv_flag(const char *name) { const char *v = getenv(name); return v && *v && *v != '0'; }

@@ -6,87 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 0042d370 */
-#define DAT_00861050 (*(byte (*))VA(0x00861050))
-#define DAT_00866719 (*(undefined1 (*))VA(0x00866719))
-#define DAT_008666e0 (*(undefined1 (*))VA(0x008666e0))
-#define DAT_008666e1 (*(undefined1 (*))VA(0x008666e1))
-#define DAT_008666d0 (*(undefined1 (*))VA(0x008666d0))
-#define DAT_008666d1 (*(undefined1 (*))VA(0x008666d1))
-#define DAT_0086100b (*(byte (*))VA(0x0086100b))
-#define DAT_00861032 (*(char (*))VA(0x00861032))
-#define DAT_00516d78 (*(int (*))VA(0x00516d78))
-#define DAT_0086291e (*(char (*))VA(0x0086291e))
-#define DAT_00862ff8 (*(char (*))VA(0x00862ff8))
-#define DAT_00866700 (*(short (*))VA(0x00866700))
-#define DAT_0086100c (*(undefined1 (*))VA(0x0086100c))
-#define DAT_00866702 (*(short (*))VA(0x00866702))
-#define DAT_00861015 (*(char (*))VA(0x00861015))
-#define DAT_00517202 (*(undefined2 (*))VA(0x00517202))
-void FUN_0042d370(void)
-{
-  RECOMP_ENTER(0x0042d370);  if (DAT_00861050 == 0) {
-    if (DAT_00861015 == '\0') {
-      FUN_00451d1c();
-    }
-    else {
-      FUN_00451d27();
-    }
-    DAT_00517202 = 0xff60;
-    (&DAT_00866700)[DAT_0086100b] = 300;
-    if (DAT_00861032 == '\0') {
-      FUN_00466f84();
-    }
-    else {
-      FUN_00466833();
-    }
-    *(recomp_u32u *)(DAT_00516d78 + 0x5a) = 2;
-  }
-  else if ((DAT_00861050 != 0) && (DAT_00861050 < 6)) {
-    (&DAT_00866700)[DAT_0086100b] = 0xaa;
-    if (DAT_00861032 == '\0') {
-      FUN_004675d3();
-    }
-    else {
-      FUN_00466833();
-    }
-    *(recomp_u32u *)(DAT_00516d78 + 0x5a) = 9;
-    if (((DAT_0086291e == '\x02') || (DAT_0086291e == '\x03')) && (DAT_00862ff8 != '\0')) {
-      if (DAT_0086100b == 0) {
-        if ('\0' < DAT_00862ff8) {
-          DAT_00866700 = DAT_00862ff8 * 0x1e + DAT_00866700;
-        }
-      }
-      else if (DAT_00862ff8 < '\0') {
-        DAT_00866702 = DAT_00862ff8 * -0x1e + DAT_00866702;
-      }
-    }
-    DAT_0086100c = 0;
-  }
-  DAT_00866719 = 0;
-  DAT_008666e0 = 0;
-  DAT_008666e1 = 0;
-  DAT_008666d0 = 0;
-  DAT_008666d1 = 0;
-  return;
-}
-#undef DAT_00861050
-#undef DAT_00866719
-#undef DAT_008666e0
-#undef DAT_008666e1
-#undef DAT_008666d0
-#undef DAT_008666d1
-#undef DAT_0086100b
-#undef DAT_00861032
-#undef DAT_00516d78
-#undef DAT_0086291e
-#undef DAT_00862ff8
-#undef DAT_00866700
-#undef DAT_0086100c
-#undef DAT_00866702
-#undef DAT_00861015
-#undef DAT_00517202
-
 /* 0042d525 */
 #define DAT_00861050 (*(byte (*))VA(0x00861050))
 #define DAT_00516d78 (*(int (*))VA(0x00516d78))
@@ -3966,3 +3885,22 @@ void FUN_004325e4(void)
   return;
 }
 #undef DAT_008641b0
+
+/* 00432614 */
+#define DAT_00861c6c (*(HINSTANCE (*))VA(0x00861c6c))
+#define s_D__day2_Src_Game_c_004c3da8 (*(char (*)[1])VA(0x004c3da8))
+#define DAT_00866688 (*(undefined (*))VA(0x00866688))
+undefined4 FUN_00432614(int param_1,int param_2)
+{
+  int iVar1;
+  RECOMP_ENTER(0x00432614);  
+  if ((param_1 < 0) || (0xf < param_1)) {
+    FUN_00420ea8(DAT_00861c6c,5,s_D__day2_Src_Game_c_004c3da8,0x5a);
+  }
+  iVar1 = w32_imeGetTime();
+  *(recomp_s32u *)(&DAT_00866688 + param_1 * 4) = param_2 + iVar1;
+  return 1;
+}
+#undef DAT_00861c6c
+#undef s_D__day2_Src_Game_c_004c3da8
+#undef DAT_00866688

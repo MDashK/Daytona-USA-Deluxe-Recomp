@@ -27,6 +27,9 @@ void rnd_init(void);
 void rnd_set_virtual_size(int w, int h);          /* game resolution (640x480 / 320x240) */
 void rnd_set_wide(int on);                        /* this frame's 3D over the whole 16:9 screen */
 float rnd_wide_ext(void);
+/* the current D3D viewport (game coordinates): the 3D is clipped to it
+ * (1P vs 2P split screen: each player's half) */
+void rnd_set_clip3d(int x0, int y0, int x1, int y1);
 int rnd_hud_side(int x0, int y0, int x1, int y1, int d3d);   /* wide HUD: -1 left, +1 right, 0 stays */                         /* game pixels added on each side, 0 = 4:3 */
 void rnd_begin_frame(void);
 void rnd_clear(int color, int depth, unsigned int argb, const int *rects, int nrects);

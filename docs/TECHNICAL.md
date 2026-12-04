@@ -1,12 +1,13 @@
 # Daytona USA Deluxe — technical overview
 
-This document describes how the PS Vita / Windows port of **Daytona USA
+This document describes how the PS Vita / Xbox 360 / Windows port of **Daytona USA
 Deluxe** (SEGA, PC, 1997, v1.20E Direct3D) is built. For installing and
 playing, see the main [README](../README.md).
 
 The port is a **whole-program static recompilation**. The game's x86 code was
 translated to C once, at development time. It is compiled natively for ARM
-(PS Vita) or x86 (Windows), and nothing is emulated at the CPU level. The
+(PS Vita), PowerPC (Xbox 360) or x86 (Windows), and nothing is emulated at
+the CPU level. The
 original game was written against Windows 95 and DirectX 5, so the port
 carries its own implementation of the Win32 and DirectX functions the game
 calls, built on OpenGL, the platform's input and audio, and plain files.
@@ -26,6 +27,7 @@ tree and the CD music (`CDDA_BGM\NN.mp3`) from the data folder. The converter
 | `runtime/` | Platform-independent runtime: Win32 and DirectX 5 emulation, the OpenGL renderer, the mixer, the options menu, the profiler |
 | `host/` | Windows platform layer (`plat_win.c`) and its build script (`build.py`, MSVC) |
 | `vita/` | PS Vita platform layer (`plat_vita.c`), CMake project, `build.sh`, `package.sh` |
+| `xbox360/` | Xbox 360 platform layer (`plat_x360.cpp`), the GL subset on D3D9 (`gl_d3d9.cpp`), the little-endian build (`build.py`, `tools/leswap.py`); see [xbox360/README.md](../xbox360/README.md) |
 | `ghidra/` | Ghidra scripts: `RecompExport.java` (the export that `gen.py` reads), `ListOverrides.java`, `DecompOne.java` |
 | `tools/lift_engine.py` | Lifts the 3D engine instruction by instruction (pcrecomp `lift32`, MIT, in `tools/third_party/pcrecomp`) |
 | `tools/oracle/` | Validation against the original game: a probe DLL logs car and render records from the real exe, and `cmpcars.py` / `cmpdraws.py` compare them with the port |
@@ -78,6 +80,12 @@ The `.bat` files point at a local Ghidra 12.2 install; adjust the path.
 - **Imports.** Calls to Win32/DirectX imports become calls to `w32_*`
   functions in the runtime. `tools/gen_stubs.py` generates stubs for any not
   implemented yet.
+- **Symbol sizes.** When Ghidra's symbol is smaller than the type it
+  printed (a 1-byte `undefined` shown as `int`, its wide reads named
+  `_DAT_x`), `&DAT_x + n` counts bytes: such globals take the symbol's size
+  (`global_symbol_size` in the report). Before this, the 8 player profiles
+  (`0x89c6a0`, 0x19 bytes each) were written 100 bytes apart over the
+  joystick button maps, and player 2 could not confirm in 1P vs 2P.
 - **Code pointers.** `functable.c` maps each original function address to its
   recompiled function. Pointer tables in `.data` (scene handlers, callbacks)
   are rebased at load time to point at the recompiled code.
@@ -102,6 +110,13 @@ Port behaviour is inserted at fixed instruction addresses through
 wrapped in `RECOMP_REGS_OUT()` / `RECOMP_REGS_IN()`. The hooks themselves are
 in `runtime/lifted_rt.c`. Regenerate with `python tools/lift_engine.py`; it
 reads the exe from `game/`.
+
+The vertex transform (0x470089), the engine's hottest routine, runs as
+native C (`xform_native` in `lifted_rt.c`): the same double-precision
+operations in the same order, the same `fistp` rounding, so the results are
+identical. `DAYTONA_XFORM_CHECK=1` runs both versions on every call and logs
+any difference (none over 65 000 calls); `DAYTONA_LIFTED_XFORM=1` uses the
+lifted body.
 
 ---
 
@@ -142,8 +157,12 @@ reads the exe from `game/`.
 - **DirectSound** voices are mixed in software (`audio.c`: linear
   interpolation, soft limiter). The CD music is streamed MP3 (dr_mp3),
   loaded on a background job so the game never stalls on the memory card.
-- **DirectInput** reports the platform pad as the game's keyboard and as a
-  "SEGA SATURN PAD" joystick profile.
+- **DirectInput** reports the platform pad as the game's keyboard and as
+  two "SEGA SATURN PAD" joysticks, one per player (`plat_poll` /
+  `plat_poll2`). Each player's button map is always the pad's default
+  (`FUN_0040d04f` override): the saved maps could be corrupt.
+- **Viewports**: the current D3D viewport clips the 3D (`rnd_set_clip3d`,
+  a scissor). 1P vs 2P draws each player in a 640×240 half.
 
 ### 3.4 Renderer (`render.c`)
 
@@ -204,6 +223,17 @@ bindings.
   `tools/oracle/cmpcars.py`: identical car positions over about 1980 frames of
   the attract demo.
 
+### 1P vs 2P
+
+- **Controllers.** Player 2 reads the second controller: PS TV port 2 (port
+  1 for player 1 when controllers are paired), XInput controller 2 on the
+  360 and Windows. On the PS TV, the DualShock's L2/R2 brake and accelerate
+  and L1/R1 shift.
+- **Load.** The split screen draws the course twice, with the game's
+  low-polygon course (`CS%d_2.MDL`). The draw distance options do not apply
+  (that mode does not use the far block passes). On the Vita the native
+  vertex transform keeps it at 30 FPS.
+
 ### Performance (Vita, 30 FPS like the original)
 
 - Texture atlas and draw batching.
@@ -213,6 +243,7 @@ bindings.
 - Async MP3 loading (there was a 1.5 s freeze at every track change).
 - Fade loops and the fade lookup table rewritten in tight C.
 - Draw distance adaptive to frame time.
+- The vertex transform in native C (see 2.3).
 
 ### Options menu (`menu.c`; Select on the main menu)
 
@@ -263,6 +294,13 @@ bindings.
   2 MB stack.
 - Data folder: `ux0:data/dayusadx/`.
 
+### Xbox 360
+
+- Requirements: the Xbox 360 SDK, RXDK-360 and Visual Studio 2022.
+- Command: `python xbox360/build.py xex` → `xbox360/deploy/default.xex`.
+- Data folder: next to `default.xex`, or `data\dayusadx\` beside it.
+- How the little-endian build works: [xbox360/README.md](../xbox360/README.md).
+
 ### Regenerating the C
 
 Needs the game files in `game/` (v1.20E exe, `ddse.dll`):
@@ -304,6 +342,10 @@ See [tools/converter/README.md](../tools/converter/README.md).
   | `WIDE`=0/1, `DRAWDIST`=0..3 | override the options |
   | `GOTO`=sec:scene | jump to a scene (e.g. 42 name entry, 43 records) |
   | `KEYS`="from-to:mask;…" | scripted pad input (seconds, hex `PAD_` bits) |
+  | `KEYS2`="from-to:mask;…" | the same for player 2 |
+  | `PROF`=1 | the sampling profiler and heartbeat lines, as on the consoles |
+  | `LCOUNT`=from:to | calls per frame of each lifted routine |
+  | `XFORM_CHECK`=1, `LIFTED_XFORM`=1 | check the native vertex transform / use the lifted one |
   | `SHOT`=N, `SHOT_FROM` | save a BMP every N frames |
   | `MENUTEST`, `CHEATCARS`, `CHEATSAVE` | open the menu / test the car cheat |
   | `CARDUMP`, `D3DSTATS` | per-frame car and draw records for the oracle tools |
@@ -336,7 +378,7 @@ See [tools/converter/README.md](../tools/converter/README.md).
 ## 8. Known limitations
 
 - **Multiplayer** (DirectPlay over a network) is not available; 1P vs 2P
-  split screen is.
+  split screen is, with two controllers.
 - **No force feedback.**
 - **NPC cars can blink** near or beside the camera in 16:9. This is the
   original visibility logic: cars outside the original 4:3 view are not
@@ -352,4 +394,5 @@ See [tools/converter/README.md](../tools/converter/README.md).
 - **pcrecomp** `lift32` (MIT, sp00nz): `tools/third_party/pcrecomp`
 - **dr_mp3** (public domain / MIT-0): `runtime/dr_mp3.h`
 - **vitaGL** and **VitaSDK**, used to build the Vita version
+- **RXDK-360** and the Xbox 360 SDK, used to build the Xbox 360 version
 - **NAudio** and **NAudio.Lame / LAME** (LGPL), used by the converter

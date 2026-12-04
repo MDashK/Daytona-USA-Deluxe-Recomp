@@ -6,6 +6,8 @@ data/
 # Build outputs
 build_host/
 vita/build/
+xbox360/build/
+xbox360/deploy/
 vita/vpk/
 *.vpk
 *.obj

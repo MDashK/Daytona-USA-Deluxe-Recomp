@@ -6,15 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00440e0e */
-uint FUN_00440e0e(uint param_1)
-{
-  RECOMP_ENTER(0x00440e0e);  if (599999 < param_1) {
-    param_1 = 599999;
-  }
-  return param_1;
-}
-
 /* 00440e40 */
 void FUN_00440e40(recomp_u32u *param_1)
 {
@@ -1924,3 +1915,9 @@ void FUN_004434d0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
 #undef local_8
 #undef puStack_c
 #undef puStack_10
+
+/* 004435cd */
+undefined4 FUN_004435cd(void)
+{
+  RECOMP_ENTER(0x004435cd);  return 1;
+}

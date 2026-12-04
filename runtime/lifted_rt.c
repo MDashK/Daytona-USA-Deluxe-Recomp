@@ -2,6 +2,7 @@
  * the x86 registers, x87 stack, flags and a private guest stack. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "lifted.h"
 
 uint32_t g_eax, g_ecx, g_edx, g_esp, g_ebx, g_esi, g_edi, g_ebp;
@@ -475,4 +476,201 @@ void lifted_probe(uint32_t va)
         rt_log(" %08x", m ? m : v);
     }
     rt_log("\n");
+}
+
+/* ---- the vertex transform (0x470089) in native code ------------------------
+ * The engine's hottest routine (~18% of a frame on the Vita, more in the
+ * 1P vs 2P split screen, which draws the course twice).  Lifted, every x87
+ * operation goes through the emulated register stack; here the same
+ * operations run in the same order on doubles (what the lifted code does),
+ * so the results are the same bit for bit.  Per vertex of the object at
+ * [0x4e94a0] (count, offset to int16 x/y/z): scale by [0x4eacf4], rotate and
+ * translate by the 3x4 matrix at [0x4e94ac], fixed-point camera x/y/z at
+ * +8/+0xc/+4 (z rounded down to 256), 1/z at +0x10, the projection (+0/+2
+ * screen, +0x14/+0x18), and the clip flags in z's low bits (1 beyond the side
+ * limit, 2 nearer than the near limit, 4 off screen), with the engine's
+ * counters.  A vertex at depth 0x1000 or less is projected at the fixed
+ * reciprocal [0x4ead04] and clamped.
+ *   DAYTONA_LIFTED_XFORM=1: run the lifted code instead (comparison);
+ *   DAYTONA_XFORM_CHECK=1: run both on every call, log any difference. */
+static const uint32_t s_xf_words[] = { 0x4ead40, 0x4ead44, 0x4ead48, 0x4ead4c, 0x4e94b8, 0x4e94c0, 0x4e94c4,
+                                       0x4e94c8, 0x4e949c, 0x4e94a0, 0x517164, 0x4e9500, 0x4e94f8, 0x4e94fc };
+#define XF_NW (sizeof s_xf_words / sizeof s_xf_words[0])
+#define XF_MAXV 4096
+static int s_xf_mode = -1;                 /* 0 lifted, 1 native, 2 check */
+static uint32_t s_xf_pre[XF_NW], s_xf_post[XF_NW], s_xf_esi, s_xf_edx, s_xf_out, s_xf_n;
+static uint32_t s_xf_reg[6];
+static unsigned char s_xf_buf[XF_MAXV * 0x20];
+static unsigned int s_xf_calls, s_xf_bad;
+
+#define XF_RND(v) fp_round_cw((v), g_fpu_cw)      /* fistp in the current rounding mode */
+static void xform_native(void)
+{
+    uint32_t cam = MEM32(VAI(0x4e94e4)), obj = MEM32(VAI(0x4e94a0)), view, src, out, mat;
+    uint32_t count, n9500 = 0, nf8 = 0, nfc = 0, last = 0;
+    double s, k, q1, q2, P, m[12];
+    int32_t c0, c4, ncl;
+    int16_t hw, hh, nhw, nhh;
+    int i;
+    MEMF(VAI(0x4ead4c)) = (float)(double)(int16_t)MEM16(cam + 0xAC);
+    src = MEM32(obj + 4) + obj;
+    count = (uint32_t)(int32_t)(int16_t)MEM16(obj);
+    view = MEM32(VAI(0x4e94d4));
+    out = MEM32(view + 0x1C);
+    MEM32(VAI(0x4e94c8)) = count;
+    MEM32(VAI(0x4e94c0)) = MEM32(view);
+    MEM32(VAI(0x4e94c4)) = MEM32(view + 8);
+    lifted_side_limit();
+    cam = MEM32(VAI(0x4e94e4));
+    MEM32(VAI(0x4e949c)) = (uint32_t)(int32_t)(int16_t)MEM16(cam + 0x18);
+    MEMF(VAI(0x4e94b8)) = (float)(double)(int16_t)MEM16(cam + 0xAC);
+    MEM32(VAI(0x4e94a0)) = (uint32_t)(int32_t)(int16_t)MEM16(cam + 0x1A);
+    mat = MEM32(VAI(0x4e94ac));
+    for (i = 0; i < 12; i++) m[i] = MEMF(mat + 4 * i);
+    s = MEMF(VAI(0x4eacf4));
+    k = MEMF(VAI(0x4eace8));
+    q1 = MEMF(VAI(0x4ead4c));
+    q2 = MEMF(VAI(0x4e94b8));
+    P = MEMF(VAI(0x4ead04));
+    c0 = (int32_t)MEM32(VAI(0x4e94c0));
+    c4 = (int32_t)MEM32(VAI(0x4e94c4));
+    ncl = (int32_t)(0u - (uint32_t)c4);
+    hw = (int16_t)MEM32(VAI(0x4e949c)); nhw = (int16_t)(0u - MEM32(VAI(0x4e949c)));
+    hh = (int16_t)MEM32(VAI(0x4e94a0)); nhh = (int16_t)(0u - MEM32(VAI(0x4e94a0)));
+    do {
+        float X, Y, Z;
+        double x, y, z, A, B, C, D, E, F, G, H, I, AB, C2, DE, F2, ABC, GH, DEF, I2, GHI, R;
+        int32_t zi;
+        int16_t sx, sy;
+        last = out;
+        n9500++;
+        X = (float)((double)(int16_t)MEM16(src) * s);
+        Y = (float)((double)(int16_t)MEM16(src + 2) * s);
+        Z = (float)((double)(int16_t)MEM16(src + 4) * s);
+        MEMF(VAI(0x4ead40)) = X; MEMF(VAI(0x4ead44)) = Y; MEMF(VAI(0x4ead48)) = Z;
+        x = X; y = Y; z = Z;
+        A = x * m[8]; B = y * m[9]; C = z * m[10]; D = x * m[0];
+        AB = B + A;
+        E = y * m[1];
+        C2 = C + m[11];
+        F = z * m[2];
+        DE = D + E;
+        G = x * m[4];
+        F2 = F + m[3];
+        H = y * m[5];
+        ABC = AB + C2;
+        I = z * m[6];
+        GH = G + H;
+        DEF = DE + F2;
+        I2 = I + m[7];
+        GHI = GH + I2;
+        zi = fp_to_i32(XF_RND(ABC * k));
+        MEM32(out + 8) = (uint32_t)fp_to_i32(XF_RND(DEF * k));
+        zi = (int32_t)((uint32_t)zi & 0xFFFFFF00u);
+        MEM32(out + 4) = (uint32_t)zi;
+        MEM32(out + 0xC) = (uint32_t)fp_to_i32(XF_RND(GHI * k));
+        R = ABC == 0.0 ? 1.0 : 1.0 / ABC;
+        MEMF(out + 0x10) = (float)R;
+        if (zi > 0x1000) {
+            double Rq1 = R * q1, Rq2 = R * q2;
+            MEM16(out) = (uint16_t)fp_to_i16(XF_RND(DEF * Rq2));
+            MEM16(out + 2) = (uint16_t)fp_to_i16(XF_RND(-(GHI * Rq2)));
+            MEMF(out + 0x14) = (float)(DEF * Rq1);
+            MEMF(out + 0x18) = (float)(-(GHI * Rq1));
+            if (zi <= 0x80000) {
+                int32_t vx = (int32_t)MEM32(out + 8), vy = (int32_t)MEM32(out + 0xC);
+                if (vx > c4 || vy > c4 || ncl > vx || ncl > vy) { MEM32(out + 4) |= 1; goto next; }
+            }
+            if (c0 > (int32_t)MEM32(out + 4)) { MEM32(out + 4) |= 2; nfc++; goto next; }
+        } else {
+            double Pq1 = P * q1, Pq2 = P * q2;
+            int32_t a, b;
+            MEMF(VAI(0x4ead40)) = (float)R;
+            MEM32(out + 4) = 0x1000;
+            MEMF(out + 0x10) = (float)P;
+            a = fp_to_i32(XF_RND(DEF * Pq2));
+            MEM32(VAI(0x4ead40)) = (uint32_t)a;
+            b = fp_to_i32(XF_RND(-(GHI * Pq2)));
+            MEM32(VAI(0x4ead44)) = (uint32_t)b;
+            MEMF(out + 0x14) = (float)(DEF * Pq1);
+            MEMF(out + 0x18) = (float)(-(GHI * Pq1));
+            if (a > 0x7FFF) a = 0x7FFF; else if (a < -0x8000) a = -0x8000;
+            if (b > 0x7FFF) b = 0x7FFF; else if (b < -0x8000) b = -0x8000;
+            MEM16(out) = (uint16_t)a;
+            MEM16(out + 2) = (uint16_t)b;
+            MEM32(out + 4) += 2;
+            nfc++;
+        }
+        sx = (int16_t)MEM16(out); sy = (int16_t)MEM16(out + 2);
+        if (sx > hw || nhw > sx || sy > hh || nhh > sy) { MEM32(out + 4) |= 4; nfc++; }
+        else nf8++;
+    next:
+        src += 6;
+        out += 0x20;
+    } while (--count != 0);
+    MEM32(VAI(0x4e94c8)) = 0;
+    MEM32(VAI(0x517164)) = last;
+    MEM32(VAI(0x4e9500)) += n9500;
+    MEM32(VAI(0x4e94f8)) += nf8;
+    MEM32(VAI(0x4e94fc)) += nfc;
+    g_esi = src;
+    g_edx = out;
+    g_edi = mat;
+}
+
+/* called at the routine's entry with the registers in the globals: 1 when it
+ * ran natively (the lifted body returns at once) */
+int lifted_xform_native(void)
+{
+    if (s_xf_mode < 0) {
+        const char *e = getenv("DAYTONA_XFORM_CHECK");
+        s_xf_mode = e && *e == '1' ? 2 : 1;
+        e = getenv("DAYTONA_LIFTED_XFORM");
+        if (e && *e == '1') s_xf_mode = 0;
+    }
+    if (s_xf_mode == 1) { xform_native(); return 1; }
+    if (s_xf_mode == 2) {
+        uint32_t obj = MEM32(VAI(0x4e94a0)), i;
+        s_xf_n = (uint32_t)(int32_t)(int16_t)MEM16(obj);
+        s_xf_out = MEM32(MEM32(VAI(0x4e94d4)) + 0x1C);
+        for (i = 0; i < XF_NW; i++) s_xf_pre[i] = MEM32(VAI(s_xf_words[i]));
+        s_xf_reg[0] = g_eax; s_xf_reg[1] = g_ebx; s_xf_reg[2] = g_ecx; s_xf_reg[3] = g_edx; s_xf_reg[4] = g_esi; s_xf_reg[5] = g_edi;
+        xform_native();
+        for (i = 0; i < XF_NW; i++) s_xf_post[i] = MEM32(VAI(s_xf_words[i]));
+        s_xf_esi = g_esi; s_xf_edx = g_edx;
+        if (s_xf_n >= 1 && s_xf_n <= XF_MAXV) memcpy(s_xf_buf, (void *)(uintptr_t)s_xf_out, s_xf_n * 0x20);
+        for (i = 0; i < XF_NW; i++) MEM32(VAI(s_xf_words[i])) = s_xf_pre[i];
+        g_eax = s_xf_reg[0]; g_ebx = s_xf_reg[1]; g_ecx = s_xf_reg[2]; g_edx = s_xf_reg[3]; g_esi = s_xf_reg[4]; g_edi = s_xf_reg[5];
+    }
+    return 0;
+}
+
+/* DAYTONA_XFORM_CHECK: at the lifted routine's ret, compare with the native run */
+void lifted_xform_check_end(uint32_t esi_end, uint32_t edx_end)
+{
+    uint32_t i, v, bad = 0;
+    if (s_xf_mode != 2) return;
+    s_xf_calls++;
+    for (i = 0; i < XF_NW; i++)
+        if (MEM32(VAI(s_xf_words[i])) != s_xf_post[i]) {
+            if (s_xf_bad < 40) rt_log("xform check: [%06x] lifted %08x native %08x\n", s_xf_words[i], MEM32(VAI(s_xf_words[i])), s_xf_post[i]);
+            bad++;
+        }
+    if (esi_end != s_xf_esi || edx_end != s_xf_edx) {
+        if (s_xf_bad < 40) rt_log("xform check: esi %08x/%08x edx %08x/%08x\n", esi_end, s_xf_esi, edx_end, s_xf_edx);
+        bad++;
+    }
+    if (s_xf_n >= 1 && s_xf_n <= XF_MAXV)
+        for (v = 0; v < s_xf_n; v++)
+            for (i = 0; i < 0x1C; i++) {
+                unsigned char a = *(unsigned char *)(uintptr_t)(s_xf_out + v * 0x20 + i), b = s_xf_buf[v * 0x20 + i];
+                if (a != b) {
+                    if (s_xf_bad < 40) rt_log("xform check: vertex %u/%u byte +%02x lifted %02x native %02x\n", v, s_xf_n, i, a, b);
+                    bad++;
+                    i = 0x1C; v = s_xf_n;
+                }
+            }
+    if (bad) s_xf_bad++;
+    if ((s_xf_calls & 0xfff) == 0 || (bad && s_xf_bad <= 40))
+        rt_log("xform check: %u calls, %u with differences\n", s_xf_calls, s_xf_bad);
 }

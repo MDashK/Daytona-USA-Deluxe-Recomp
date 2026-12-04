@@ -303,6 +303,10 @@ def main():
         # far block culling (0x47e22d): skipped when all 4 corners are off
         # screen, even on different sides - big ground blocks across the view
         # vanished; count only corners off the same side
+        # the vertex transform (0x470089) runs as native code (runtime/lifted_rt.c);
+        # DAYTONA_XFORM_CHECK=1 compares it with the lifted body at the ret
+        ('eax = MEM32(VAI(0x4e94e4)); /* 0x00470089', 'if (lifted_xform_native()) { RECOMP_REGS_IN(); RECOMP_FLAGS_OUT(); esp += 4; RECOMP_RETURN(); }'),
+        ('RECOMP_FLAGS_OUT(); esp += 4; RECOMP_RETURN(); /* 0x0047026F', 'lifted_xform_check_end(esi, edx);'),
         ('MEM32(VAI(0x4e94c0)) = 0; /* 0x0047E30C', 'lifted_corner_reset();'),
         ('/* bt MEM32(VAI(0x4e94e0)), ((0) & 31) */ /* 0x0047E3E8', 'lifted_corner_point();'),
         ('eax = MEM32(VAI(0x4e94c0)); /* 0x0047E436', 'lifted_corner_result();'),

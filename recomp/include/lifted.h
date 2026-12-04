@@ -112,6 +112,8 @@ void lifted_pvs_extend(void);
 int lifted_car_full(uint32_t level);  /* runtime/lifted_rt.c: cars drawn at full detail */
 void lifted_far_rest(void);           /* runtime/lifted_rt.c: draw distance, the rest of the track */
 void lifted_side_limit(void);         /* runtime/lifted_rt.c: widescreen, near polygons at the sides */          /* runtime/lifted_rt.c: draw distance, object blocks */         /* runtime/lifted_rt.c: draw distance, far blocks */
+int lifted_xform_native(void);       /* runtime/lifted_rt.c: the vertex transform (0x470089) natively */
+void lifted_xform_check_end(uint32_t esi_end, uint32_t edx_end);
 void lifted_corner_reset(void);       /* runtime/lifted_rt.c: far block culling fix */
 void lifted_corner_point(void);
 void lifted_corner_result(void);

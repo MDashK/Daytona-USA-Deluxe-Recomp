@@ -6,21 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00420a8d */
-#define DAT_004be568 (*(recomp_s32u *(*))VA(0x004be568))
-#define DAT_004be56c (*(recomp_s32u *(*))VA(0x004be56c))
-undefined4 FUN_00420a8d(void)
-{
-  RECOMP_ENTER(0x00420a8d);  FUN_0041040d(DAT_004be568);
-  DAT_004be568 = (recomp_s32u *)0x0;
-  FUN_004368e5(DAT_004be56c);
-  DAT_004be56c = (recomp_s32u *)0x0;
-  FUN_0044a1fd();
-  return 1;
-}
-#undef DAT_004be568
-#undef DAT_004be56c
-
 /* 00420ad7 */
 #define DAT_004be56c (*(int (*))VA(0x004be56c))
 #define DAT_004be568 (*(int (*))VA(0x004be568))
@@ -642,7 +627,7 @@ undefined4 FUN_0042192a(undefined4 param_1,int param_2)
 #define DAT_00866684 (*(int (*))VA(0x00866684))
 #define DAT_008668f8 (*(int (*))VA(0x008668f8))
 #define DAT_008668e8 (*(int (*))VA(0x008668e8))
-#define DAT_0089c6a0 (*(int (*))VA(0x0089c6a0))
+#define DAT_0089c6a0 (*(undefined (*))VA(0x0089c6a0))
 #define DAT_0089c6a4 (*(char (*))VA(0x0089c6a4))
 #define DAT_0089c6a5 (*(char (*))VA(0x0089c6a5))
 #define DAT_0089c6a6 (*(char (*))VA(0x0089c6a6))
@@ -3175,5 +3160,44 @@ int FUN_004257e1(void)
 #undef DAT_004bf0fc
 #undef DAT_00866fc4
 #undef DAT_00866fc8
+#undef local_c
+#undef local_8
+
+/* 00425862 */
+#define DAT_00866fb8 (*(undefined4 (*))VA(0x00866fb8))
+#define DAT_004bf0fc (*(int (*))VA(0x004bf0fc))
+#define DAT_00866fc4 (*(undefined4 (*))VA(0x00866fc4))
+#define DAT_00866fc8 (*(undefined4 (*))VA(0x00866fc8))
+#define DAT_004bf108 (*(int (*))VA(0x004bf108))
+#define local_c (*(int (*))(_frame + 64))
+#define local_8 (*(int (*))(_frame + 68))
+undefined4 FUN_00425862(void)
+{
+  unsigned char _frame[80] RECOMP_ALIGN8;
+  undefined4 uVar1;
+  RECOMP_ENTER(0x00425862);  
+  DAT_00866fb8 = 0;
+  if (DAT_004bf0fc == 0) {
+    uVar1 = 0;
+  }
+  else {
+    local_8 = FUN_00425502(&local_c);
+    if (local_c == 0x20e) {
+      w32_ciSendCommandA(DAT_00866fc4,0x808,2,0);
+      DAT_00866fc8 = 0;
+      DAT_004bf108 = DAT_004bf108 + 1;
+      uVar1 = 1;
+    }
+    else {
+      uVar1 = 0;
+    }
+  }
+  return uVar1;
+}
+#undef DAT_00866fb8
+#undef DAT_004bf0fc
+#undef DAT_00866fc4
+#undef DAT_00866fc8
+#undef DAT_004bf108
 #undef local_c
 #undef local_8

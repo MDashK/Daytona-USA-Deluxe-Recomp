@@ -7,6 +7,11 @@
 #ifndef PLAT_H
 #define PLAT_H
 
+/* the consoles (PS Vita, Xbox 360): no window or key options, 16:9 screen */
+#if defined(__vita__) || defined(__XBOX360__)
+#define PORT_CONSOLE 1
+#endif
+
 /* lifecycle */
 int  plat_init(void);                 /* window + GL context, audio */
 void plat_shutdown(void);
@@ -42,8 +47,11 @@ typedef struct PlatPad {
     int ltrig, rtrig;            /* 0..255 (L2/R2 on a DS4 via Vita TV; else 0) */
 } PlatPad;
 int  plat_poll(PlatPad *pad);
+/* the second player's controller (1P vs 2P): 1 when one is connected
+ * (the pad filled in), else 0 (the pad cleared) */
+int  plat_poll2(PlatPad *pad);
 
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
 /* Windows only: the window and the keyboard (the options menu, menu.c) */
 #define PLAT_WIN_MODES 5              /* 0..3: 1x..4x of 480 lines, 4: borderless fullscreen */
 int  plat_window_mode(void);

@@ -5282,6 +5282,7 @@ void lifted_00470089(void) {
     RECOMP_ENTER(0x00470089u); RECOMP_REGS_LOCALS
 
 L_00470089:
+    if (lifted_xform_native()) { RECOMP_REGS_IN(); RECOMP_FLAGS_OUT(); esp += 4; RECOMP_RETURN(); } /* port hook */
     eax = MEM32(VAI(0x4e94e4)); /* 0x00470089: mov eax, dword ptr [0x4e94e4] */
     fp_push((double)(int16_t)MEM16(eax + 0xAC)); /* 0x0047008E: fild word ptr [eax + 0xac] */
     { float _v = (float)fp_pop(); *(recomp_f32u*)ADDR(VAI(0x4ead4c)) = _v; } /* 0x00470094: fstp dword ptr [0x4ead4c] */
@@ -5518,6 +5519,7 @@ L_0047025C:
     if (/* dec result */ CMP_NE(_flag_a, _flag_b)) goto L_004700F1; /* 0x00470269: jne 0x4700f1 */
 
 L_0047026F:
+    lifted_xform_check_end(esi, edx); /* port hook */
     RECOMP_FLAGS_OUT(); esp += 4; RECOMP_RETURN(); /* 0x0047026F: ret  */
 
 L_00470270:

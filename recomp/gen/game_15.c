@@ -6,12 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 004435cd */
-undefined4 FUN_004435cd(void)
-{
-  RECOMP_ENTER(0x004435cd);  return 1;
-}
-
 /* 004435d8 */
 #define DAT_00861c64 (*(undefined4 (*))VA(0x00861c64))
 undefined4 FUN_004435d8(void)
@@ -3276,3 +3270,49 @@ void FUN_00447f24(void)
 #undef DAT_004d69c8
 #undef DAT_004d69cc
 #undef DAT_004d69d4
+
+/* 00447fe0 */
+#define DAT_0089d6ca (*(char (*))VA(0x0089d6ca))
+#define DAT_0086291e (*(char (*))VA(0x0086291e))
+#define DAT_008668ec (*(undefined4 (*))VA(0x008668ec))
+#define DAT_00867f34 (*(undefined (*))VA(0x00867f34))
+#define DAT_00867f36 (*(undefined (*))VA(0x00867f36))
+#define DAT_00867f38 (*(undefined (*))VA(0x00867f38))
+#define DAT_0089cd00 (*(undefined (*))VA(0x0089cd00))
+#define DAT_0089cd08 (*(undefined (*))VA(0x0089cd08))
+#define DAT_0089cd0c (*(undefined (*))VA(0x0089cd0c))
+void FUN_00447fe0(void)
+{
+  int iVar1;
+  short local_c;
+  short local_8;
+  RECOMP_ENTER(0x00447fe0);  
+  if ((DAT_0089d6ca == '\0') && (DAT_0086291e == '\x01')) {
+    local_8 = 1;
+  }
+  else if (DAT_0086291e == '\x02') {
+    local_8 = 2;
+  }
+  else if (DAT_0086291e == '\0') {
+    local_8 = 1;
+  }
+  else {
+    local_8 = (short)DAT_008668ec;
+  }
+  for (local_c = 0; local_c < local_8; local_c = local_c + 1) {
+    iVar1 = local_c * 0x18;
+    *(recomp_s16u *)(&DAT_00867f34 + local_c * 0x1e0) = (short)*(recomp_u32u *)(&DAT_0089cd08 + iVar1);
+    *(recomp_s16u *)(&DAT_00867f36 + local_c * 0x1e0) = (short)*(recomp_u32u *)(&DAT_0089cd0c + iVar1);
+    *(recomp_s16u *)(&DAT_00867f38 + local_c * 0x1e0) = (short)*(recomp_u32u *)(&DAT_0089cd00 + iVar1);
+  }
+  return;
+}
+#undef DAT_0089d6ca
+#undef DAT_0086291e
+#undef DAT_008668ec
+#undef DAT_00867f34
+#undef DAT_00867f36
+#undef DAT_00867f38
+#undef DAT_0089cd00
+#undef DAT_0089cd08
+#undef DAT_0089cd0c

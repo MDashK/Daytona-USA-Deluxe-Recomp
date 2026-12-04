@@ -140,7 +140,7 @@ typedef struct { const char *label; int kind; unsigned addr, mask; } Item;
 static const Item s_display[] = {
     { "SPEED", K_SPEED }, { "POLYGONS", K_POLY }, { "BACKGROUND", K_BG }, { "FOG", K_FOG },
     { "TEXTURE FILTER", K_FILTER },    /* CAR DETAIL left out: it changed the AI, not the swap */    /* PERSPECTIVE left out: the GPU always corrects */
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     { "WIDESCREEN", K_WIDE },          /* the Vita: 16:9 screen, always on */
     { "DRAW DISTANCE", K_DRAW },       /* the Vita: always MAXIMUM */
     { "WINDOW", K_WIN },               /* 1X..4X, borderless fullscreen (Alt+Enter) */
@@ -148,7 +148,7 @@ static const Item s_display[] = {
     { "BACK", K_BACK } };
 static const Item s_audio[] = {
     { "BGM VOLUME", K_BGM }, { "SFX VOLUME", K_SFX }, { "BACK", K_BACK } };
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
 static const Item s_keys[] = {        /* mask: the action (pad bit 1 << n, plat.h) */
     { "ACCELERATE", K_KEY, 0, 4 }, { "BRAKE", K_KEY, 0, 6 }, { "STEER LEFT", K_KEY, 0, 2 },
     { "STEER RIGHT", K_KEY, 0, 3 }, { "SHIFT UP", K_KEY, 0, 9 }, { "SHIFT DOWN", K_KEY, 0, 8 },
@@ -175,7 +175,7 @@ static const struct { const char *title; const Item *it; int n; } s_page[] = {
     { "ARCADE", s_arcade, (int)(sizeof s_arcade / sizeof s_arcade[0]) },
     { "TIME ATTACK", s_tattack, (int)(sizeof s_tattack / sizeof s_tattack[0]) },
     { "1P VS 2P", s_versus, (int)(sizeof s_versus / sizeof s_versus[0]) },
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     { "KEYS", s_keys, (int)(sizeof s_keys / sizeof s_keys[0]) },
 #endif
     { "ABOUT", s_about, (int)(sizeof s_about / sizeof s_about[0]) } };
@@ -257,7 +257,7 @@ static const char *value(const Item *it)
     switch (it->kind) {
     case K_BGM: host_snprintf(buf, sizeof buf, "%d%%", g_opt_bgm_vol); return buf;
     case K_SFX: host_snprintf(buf, sizeof buf, "%d%%", g_opt_sfx_vol); return buf;
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     case K_WIN: {
         static const char *m[PLAT_WIN_MODES] = { "1X", "2X", "3X", "4X", "FULLSCREEN" };
         int w = plat_window_mode();
@@ -312,7 +312,7 @@ static void wide_save(void)
         w32_RegSetValueExA(k, "BgmVolume", 0, 4, (BYTE *)&v, 4);
         v = (DWORD)g_opt_sfx_vol;
         w32_RegSetValueExA(k, "SfxVolume", 0, 4, (BYTE *)&v, 4);
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
         v = (DWORD)plat_window_mode();
         w32_RegSetValueExA(k, "WindowMode", 0, 4, (BYTE *)&v, 4);
         for (i = 0; i < PLAT_NKEYS; i++) {
@@ -338,7 +338,7 @@ void menu_load_settings(void)
     HKEY k;
     DWORD v = 1, n = 4, t = 4;
     int i;
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     int win = 1;                           /* 2X by default */
 #endif
     if (w32_RegCreateKeyA((HKEY)(recomp_uptr)0x80000001u, PORT_KEY, &k) == 0) {
@@ -350,7 +350,7 @@ void menu_load_settings(void)
         n = 4;
         if (w32_RegQueryValueExA(k, "SfxVolume", NULL, &t, (BYTE *)&v, &n) == 0 && v <= 200) g_opt_sfx_vol = (int)v;
         n = 4;
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
         if (w32_RegQueryValueExA(k, "WindowMode", NULL, &t, (BYTE *)&v, &n) == 0 && v < PLAT_WIN_MODES) win = (int)v;
         for (i = 0; i < PLAT_NKEYS; i++) {
             char name[8] = { 'K', 'e', 'y', 0, 0, 0 };
@@ -375,12 +375,12 @@ void menu_load_settings(void)
         if (e && (*e == '0' || *e == '1')) g_opt_cardetail = *e - '0';
         e = getenv("DAYTONA_WIDE");
         if (e && (*e == '0' || *e == '1')) g_opt_widescreen = *e - '0';
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
         e = getenv("DAYTONA_WINMODE");     /* 0..3 = 1X..4X, 4 fullscreen */
         if (e && *e >= '0' && *e <= '4') win = *e - '0';
 #endif
     }
-#if defined(__vita__)
+#if defined(PORT_CONSOLE)
     g_opt_widescreen = 1;
     g_opt_drawdist = 3;
 #else
@@ -412,7 +412,7 @@ static void toggle(const Item *it, int dir)
     case K_PERSP: D3D_PERSP = !D3D_PERSP; D3D_APPLY = 1; s_d3d_changed = 1; break;
     case K_WIDE:
         g_opt_widescreen = !g_opt_widescreen;
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
         if (plat_window_mode() < 4) plat_window_set(plat_window_mode(), g_opt_widescreen);   /* the window's shape */
 #endif
         wide_save();
@@ -425,7 +425,7 @@ static void toggle(const Item *it, int dir)
         wide_save();
         break;
     }
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     case K_WIN:
         plat_window_set((plat_window_mode() + PLAT_WIN_MODES + dir) % PLAT_WIN_MODES, g_opt_widescreen);
         wide_save();
@@ -518,7 +518,7 @@ void menu_input(PlatPad *pad)
         static int t = -1;
         if (t < 0) { const char *e = getenv("DAYTONA_MENUTEST"); t = e && *e == '1'; if (t) { s_open = 1; s_cur = 0; } }
     }
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
     {   /* the window mode changed by Alt+Enter: kept for the next start */
         static int saved = -1;
         if (saved < 0) saved = plat_window_mode();
@@ -582,7 +582,7 @@ void menu_input(PlatPad *pad)
         it = &s_page[s_pg].it[s_cur];
         if (pressed & (PAD_LEFT | PAD_RIGHT | PAD_CROSS)) {
             if (it->kind == K_BACK) { if (pressed & PAD_CROSS) { close_menu(); swallow = b; } }
-#if !defined(__vita__)
+#if !defined(PORT_CONSOLE)
             else if (it->kind == K_KEY) {
                 if (pressed & PAD_CROSS) { s_capture = (int)it->mask; s_capture_at = plat_time_ms(); plat_key_capture(1); }
             } else if (it->kind == K_KEYRESET) { if (pressed & PAD_CROSS) toggle(it, 1); }
@@ -630,8 +630,12 @@ static void select_hint(void)
         return;
     }
     if (e < 40) return;                    /* no room beside the picture */
-#if defined(__vita__)
+#if defined(PORT_CONSOLE)
+#if defined(__XBOX360__)
+    host_snprintf(key, sizeof key, "BACK");      /* the controller's Back button */
+#else
     host_snprintf(key, sizeof key, "SELECT");
+#endif
 #else
     plat_key_name(plat_key_get(11), key, sizeof key);   /* the OPTIONS MENU key */
 #endif

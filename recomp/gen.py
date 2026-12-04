@@ -405,6 +405,18 @@ class Gen:
             if n.startswith('LAB_'):
                 report['lab_ref'].append('%08x %s in %08x %s' % (g.addr, n, f.addr, f.name))
             pt = self.usage_type(pt, n, rest)
+            # Ghidra's symbol is smaller than the type it printed (a 1-byte
+            # `undefined` shown as int; its wide reads appear as _DAT_x):
+            # address arithmetic on &DAT_x then counts bytes, so the global
+            # takes its symbol's size (FUN_0042199a's 0x19-byte player
+            # profiles, FUN_0044d240's 6-byte grid records)
+            wide = {'int (*)': 4, 'uint (*)': 4, 'undefined4 (*)': 4, 'dword (*)': 4,
+                    'float (*)': 4, 'short (*)': 2, 'ushort (*)': 2, 'undefined2 (*)': 2}
+            e = re.escape(n)
+            if pt in wide and g.size < wide[pt] and (
+                    re.search(r'&' + e + r'\s*[+-]\s*[^=]', rest) or re.search(r'\(&' + e + r'\)\s*\[', rest)):
+                report['global_symbol_size'].append('%08x %s in %s: %s -> %d bytes' % (g.addr, n, f.name, pt, g.size))
+                pt = 'undefined (*)' if g.size == 1 else 'undefined2 (*)'
             if (f.addr, g.addr) in FAKE_ADDRS:
                 # a plain number: &DAT_x must evaluate to x itself
                 report['fake_addr'].append('%08x %s %s' % (f.addr, f.name, n))

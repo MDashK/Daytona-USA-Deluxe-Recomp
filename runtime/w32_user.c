@@ -26,7 +26,7 @@
 #define WM_INITDIALOG 0x110
 #define WM_COMMAND 0x111
 
-PlatPad g_pad;
+PlatPad g_pad, g_pad2;              /* players 1 and 2 */
 static PlatPad s_prevpad;
 
 /* ---- windows -------------------------------------------------------------- */
@@ -241,6 +241,11 @@ static void pump_platform(void)
 {
     unsigned int i;
     if (!plat_poll(&g_pad)) { s_quit = 0; return; }
+    {   /* player 2 (a second joystick in DirectInput, dx_sound_input.c) */
+        static int was = -1;
+        int now = plat_poll2(&g_pad2);
+        if (now != was) { rt_log("pad: player 2 controller %s\n", now ? "connected" : "not connected"); was = now; }
+    }
     {   /* the options menu sees the pad first (runtime/menu.c) */
         static int loaded;
         if (!loaded) { loaded = 1; menu_load_settings(); }

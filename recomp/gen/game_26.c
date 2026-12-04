@@ -6,40 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 004697df */
-#define DAT_00864a6c (*(undefined (*))VA(0x00864a6c))
-#define DAT_00864b44 (*(undefined (*))VA(0x00864b44))
-undefined4 FUN_004697df(recomp_u32u *param_1,recomp_u32u *param_2)
-{
-  int iVar1;
-  recomp_u32u *puVar2;
-  RECOMP_ENTER(0x004697df);  
-  if (((param_1 != (recomp_u32u *)0x0) && (param_2 != (recomp_u32u *)0x0)) && (param_1[0x15] == 0x10))
-  {
-    if ((param_1[3] == 0x280) && (param_1[2] == 0x1e0)) {
-      w32_EnableMenuItem((HMENU)*param_2,0x9c4c,0);
-      puVar2 = (recomp_u32u *)&DAT_00864b44;
-      for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {
-        *puVar2 = *param_1;
-        param_1 = param_1 + 1;
-        puVar2 = puVar2 + 1;
-      }
-    }
-    else if ((param_1[3] == 0x140) && (param_1[2] == 0xf0)) {
-      w32_EnableMenuItem((HMENU)*param_2,0x9c4a,0);
-      puVar2 = (recomp_u32u *)&DAT_00864a6c;
-      for (iVar1 = 0x1b; iVar1 != 0; iVar1 = iVar1 + -1) {
-        *puVar2 = *param_1;
-        param_1 = param_1 + 1;
-        puVar2 = puVar2 + 1;
-      }
-    }
-  }
-  return 1;
-}
-#undef DAT_00864a6c
-#undef DAT_00864b44
-
 /* 004698c3 */
 #define DAT_00861c6c (*(HINSTANCE (*))VA(0x00861c6c))
 #define local_2dc (*(undefined4 (*))(_frame + 64))

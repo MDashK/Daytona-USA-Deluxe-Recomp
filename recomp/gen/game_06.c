@@ -6,24 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 0041a8c2 */
-#define DAT_0089daf4 (*(code *(*))VA(0x0089daf4))
-#define DAT_00861c70 (*(HINSTANCE (*))VA(0x00861c70))
-void FUN_0041a8c2(recomp_s32u *param_1,undefined4 param_2)
-{
-  int iVar1;
-  UINT UVar2;
-  RECOMP_ENTER(0x0041a8c2);  
-  iVar1 = (**(code **)(*param_1 + 0x50))(param_1,param_2);
-  if (iVar1 != 0) {
-    UVar2 = (*DAT_0089daf4)(iVar1);
-    FUN_00420ea8(DAT_00861c70,UVar2);
-  }
-  return;
-}
-#undef DAT_0089daf4
-#undef DAT_00861c70
-
 /* 0041a909 */
 #define DAT_0089daf4 (*(code *(*))VA(0x0089daf4))
 #define DAT_00861c70 (*(HINSTANCE (*))VA(0x00861c70))
@@ -4089,3 +4071,18 @@ undefined4 FUN_00420a3b(void)
 #undef DAT_004be568
 #undef DAT_004be56c
 #undef DAT_00864bb4
+
+/* 00420a8d */
+#define DAT_004be568 (*(recomp_s32u *(*))VA(0x004be568))
+#define DAT_004be56c (*(recomp_s32u *(*))VA(0x004be56c))
+undefined4 FUN_00420a8d(void)
+{
+  RECOMP_ENTER(0x00420a8d);  FUN_0041040d(DAT_004be568);
+  DAT_004be568 = (recomp_s32u *)0x0;
+  FUN_004368e5(DAT_004be56c);
+  DAT_004be56c = (recomp_s32u *)0x0;
+  FUN_0044a1fd();
+  return 1;
+}
+#undef DAT_004be568
+#undef DAT_004be56c

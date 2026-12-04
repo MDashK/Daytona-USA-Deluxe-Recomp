@@ -6,25 +6,6 @@
 #include "protos.h"
 #include <stdarg.h>
 
-/* 00432614 */
-#define DAT_00861c6c (*(HINSTANCE (*))VA(0x00861c6c))
-#define s_D__day2_Src_Game_c_004c3da8 (*(char (*)[1])VA(0x004c3da8))
-#define DAT_00866688 (*(undefined (*))VA(0x00866688))
-undefined4 FUN_00432614(int param_1,int param_2)
-{
-  int iVar1;
-  RECOMP_ENTER(0x00432614);  
-  if ((param_1 < 0) || (0xf < param_1)) {
-    FUN_00420ea8(DAT_00861c6c,5,s_D__day2_Src_Game_c_004c3da8,0x5a);
-  }
-  iVar1 = w32_imeGetTime();
-  *(recomp_s32u *)(&DAT_00866688 + param_1 * 4) = param_2 + iVar1;
-  return 1;
-}
-#undef DAT_00861c6c
-#undef s_D__day2_Src_Game_c_004c3da8
-#undef DAT_00866688
-
 /* 00432678 */
 #define DAT_00861c6c (*(HINSTANCE (*))VA(0x00861c6c))
 #define s_D__day2_Src_Game_c_004c3dbc (*(char (*)[1])VA(0x004c3dbc))
@@ -2234,3 +2215,9 @@ LRESULT FUN_00435f20(HWND param_1,UINT param_2,WPARAM param_3,LPARAM param_4)
 #undef puStack_c
 #undef local_8
 #undef puStack_10
+
+/* 00435fa1 */
+undefined4 FUN_00435fa1(void)
+{
+  RECOMP_ENTER(0x00435fa1);  return 1;
+}
